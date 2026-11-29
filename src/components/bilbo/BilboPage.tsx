@@ -118,14 +118,18 @@ export default function BilboPage() {
 
   return (
     <div className="space-y-6">
-      <GlassCard strong className="p-6 md:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-6">
-          <div className="flex items-center gap-5">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-b from-gold-100 to-white text-4xl shadow-goldGlow ring-1 ring-gold-200"><BilboFace size={46} /></div>
-            <div>
-              <div className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-600">Agente de concorrentes</div>
-              <h1 className="mt-1 text-3xl font-semibold tracking-tight text-ink-900">Bilbo</h1>
-              <p className="mt-1 max-w-xl text-sm text-ink-500">
+      {/* faixa escura do Bilbo, no estilo da do Kairós no App do Aluno */}
+      <section className="relative overflow-hidden rounded-2xl bg-[#070605] shadow-glass ring-1 ring-gold-300/30">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(520px_240px_at_10%_30%,rgba(214,150,40,0.22),transparent_70%)]" />
+        <div className="relative flex flex-wrap items-center justify-between gap-6 p-6 md:p-8">
+          <div className="flex min-w-0 items-center gap-5">
+            <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-xl bg-[#14100a] ring-1 ring-[#e0b25a]/50 shadow-[0_0_36px_rgba(224,178,90,0.3)] md:h-28 md:w-28">
+              <BilboFace size={72} />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold uppercase tracking-[0.2em] text-[#e0b25a]">Agente de concorrentes</div>
+              <h1 className="mt-1 text-4xl font-semibold tracking-tight text-white">Bilbo</h1>
+              <p className="mt-1 max-w-xl text-sm text-white/60">
                 Vigia {data?.cards.length ?? "…"} concorrentes e separa os posts que mais performaram na semana — comparando as views de cada post com a mediana do
                 próprio perfil. Você escolhe quais viram roteiro.
               </p>
@@ -135,18 +139,18 @@ export default function BilboPage() {
             <div className="flex justify-end gap-2">
               <button
                 onClick={() => select(tab === "melhores" ? "virais" : "melhores")}
-                className={`rounded-full px-5 py-2 text-sm font-semibold ${tab === "melhores" ? "btn-gold" : "bg-white text-ink-700 ring-1 ring-gold-200 hover:bg-gold-50"}`}
+                className={`rounded-full px-5 py-2 text-sm font-semibold ${tab === "melhores" ? "btn-gold" : "text-white/85 ring-1 ring-[#e0b25a]/40 hover:bg-white/[0.06]"}`}
               >
                 Melhores
               </button>
-              <button onClick={scanNow} disabled={scanning} className="rounded-full bg-white px-5 py-2 text-sm font-semibold text-ink-700 ring-1 ring-gold-200 hover:bg-gold-50 disabled:opacity-60">
+              <button onClick={scanNow} disabled={scanning} className="rounded-full px-5 py-2 text-sm font-semibold text-white/85 ring-1 ring-[#e0b25a]/40 hover:bg-white/[0.06] disabled:opacity-40">
                 {scanning ? "Varrendo…" : "Varrer agora"}
               </button>
             </div>
-            <div className="mt-2 text-xs text-ink-400">{data?.last_scan_at ? `última varredura ${ago(data.last_scan_at)}` : "varre sozinho todo dia"}</div>
+            <div className="mt-2 text-xs text-white/45">{data?.last_scan_at ? `última varredura ${ago(data.last_scan_at)}` : "varre sozinho todo dia"}</div>
           </div>
         </div>
-      </GlassCard>
+      </section>
 
       <div className="flex w-fit flex-wrap gap-1 rounded-full bg-white/60 p-1">
         {TABS.map((t) => (

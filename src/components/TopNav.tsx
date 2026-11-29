@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import BilboFace from "@/components/bilbo/BilboFace";
+import TemaToggle from "@/components/TemaToggle";
 
 const TABS: { href: string; label: string; bilbo?: boolean }[] = [
   { href: "/", label: "Edição" },
@@ -61,6 +62,7 @@ export default function TopNav() {
             </Link>
           ))}
         </nav>
+        <TemaToggle />
       </div>
     </header>
   );

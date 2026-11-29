@@ -4,6 +4,60 @@
 
 :root {
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  color-scheme: light;
+
+  /* escalas do tema claro (rgb sem vírgula: o Tailwind põe a opacidade) */
+  --ink-50: 247 247 248;
+  --ink-100: 236 238 240;
+  --ink-200: 215 219 224;
+  --ink-300: 179 186 194;
+  --ink-400: 138 148 160;
+  --ink-500: 105 115 127;
+  --ink-600: 82 90 102;
+  --ink-700: 65 71 83;
+  --ink-800: 43 47 56;
+  --ink-900: 24 27 33;
+
+  --gold-50: 251 248 240;
+  --gold-100: 245 236 214;
+  --gold-200: 236 217 172;
+  --gold-300: 224 192 120;
+  --gold-400: 212 169 79;
+  --gold-500: 199 154 60;
+  --gold-600: 168 124 44;
+  --gold-700: 132 96 37;
+  --gold-800: 107 78 36;
+  --gold-900: 90 65 34;
+}
+
+/*
+ * Tema escuro (o aluno escolhe no sol/lua do topo; sem escolha, segue o aparelho).
+ * As escalas se invertem: o texto forte (ink-900) fica claro, os fundos suaves
+ * (ink-50/100, gold-50/100) ficam escuros e o dourado de texto fica mais claro.
+ */
+.dark {
+  color-scheme: dark;
+  --ink-50: 29 32 38;
+  --ink-100: 40 44 51;
+  --ink-200: 58 63 72;
+  --ink-300: 85 92 103;
+  --ink-400: 125 134 147;
+  --ink-500: 150 158 169;
+  --ink-600: 173 180 189;
+  --ink-700: 197 202 209;
+  --ink-800: 223 226 230;
+  --ink-900: 241 242 244;
+
+  --gold-50: 42 34 20;
+  --gold-100: 58 46 23;
+  --gold-200: 90 69 32;
+  --gold-300: 138 106 42;
+  --gold-400: 199 154 60;
+  --gold-500: 212 169 79;
+  --gold-600: 224 192 120;
+  --gold-700: 233 207 143;
+  --gold-800: 242 224 176;
+  --gold-900: 248 238 211;
 }
 
 html,
@@ -83,3 +137,103 @@ body {
   );
   background-size: 800px 100%;
 }
+
+/* campos de formulário do app */
+.campo {
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid #d7dbe0;
+  background: rgba(255, 255, 255, 0.8);
+  padding: 0.65rem 0.85rem;
+  font-size: 0.875rem;
+  outline: none;
+}
+.campo:focus {
+  border-color: #d4a94f;
+  box-shadow: 0 0 0 3px rgba(212, 169, 79, 0.18);
+}
+
+/* ------------------------------------------------------------------ tema escuro */
+
+.dark body {
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(212, 169, 79, 0.1), transparent 60%),
+    radial-gradient(1000px 500px at 110% 10%, rgba(212, 169, 79, 0.06), transparent 55%),
+    linear-gradient(180deg, #111216 0%, #0b0c0f 100%);
+  color: #e6e8eb;
+}
+.dark .glass {
+  background: rgba(30, 32, 38, 0.62);
+  border-color: rgba(255, 255, 255, 0.06);
+}
+.dark .glass-strong {
+  background: rgba(30, 32, 38, 0.85);
+  border-color: rgba(212, 169, 79, 0.2);
+}
+.dark .shadow-glass {
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.35);
+}
+.dark .campo {
+  border-color: rgb(var(--ink-200));
+  background: rgba(255, 255, 255, 0.04);
+  color: rgb(var(--ink-900));
+}
+
+/* superfícies brancas fixas viram as do tema escuro */
+.dark .bg-white { background-color: #1e2026; }
+.dark .bg-white\/60 { background-color: rgba(30, 32, 38, 0.6); }
+.dark .bg-white\/70 { background-color: rgba(30, 32, 38, 0.7); }
+.dark .bg-white\/80 { background-color: rgba(30, 32, 38, 0.8); }
+.dark .bg-white\/90 { background-color: rgba(30, 32, 38, 0.9); }
+.dark .hover\:bg-white:hover { background-color: #2a2d34; }
+.dark .hover\:bg-white\/60:hover { background-color: rgba(42, 45, 52, 0.6); }
+.dark .hover\:bg-white\/70:hover { background-color: rgba(42, 45, 52, 0.7); }
+.dark .to-white { --tw-gradient-to: #1a1c21 var(--tw-gradient-to-position); }
+.dark .from-white { --tw-gradient-from: #1a1c21 var(--tw-gradient-from-position); }
+.dark .from-\[\#fbf7ee\] { --tw-gradient-from: #221d14 var(--tw-gradient-from-position); }
+.dark .bg-\[\#fbfaf7\] { background-color: #14151a; }
+
+/* faixas escuras com texto branco (banner "vendo como", selos de posição) continuam escuras */
+.dark .bg-ink-900 { background-color: #2b2f38; }
+.dark .bg-ink-900\/80 { background-color: rgba(0, 0, 0, 0.75); }
+.dark .bg-ink-900\/30 { background-color: rgba(0, 0, 0, 0.55); }
+
+/* avisos */
+.dark .bg-rose-50 { background-color: rgba(244, 63, 94, 0.12); }
+.dark .bg-rose-100 { background-color: rgba(244, 63, 94, 0.18); }
+.dark .text-rose-700, .dark .text-rose-600 { color: #fda4af; }
+.dark .bg-amber-50 { background-color: rgba(245, 158, 11, 0.12); }
+.dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.18); }
+.dark .text-amber-800, .dark .text-amber-700 { color: #fcd34d; }
+.dark .ring-amber-200 { --tw-ring-color: rgba(245, 158, 11, 0.35); }
+.dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.18); }
+.dark .text-emerald-700 { color: #6ee7b7; }
+
+/* ------------------------------------------------------------------ só do Studio */
+/* (o resto deste arquivo é o mesmo do App do Aluno: app-alunos/src/app/globals.css) */
+
+.dark .bg-white\/40 { background-color: rgba(30, 32, 38, 0.4); }
+.dark .hover\:bg-white\/50:hover { background-color: rgba(42, 45, 52, 0.5); }
+.dark .border-white,
+.dark .border-white\/70 { border-color: #1e2026; }
+.dark .ring-white { --tw-ring-color: #1e2026; }
+
+.dark .hover\:bg-rose-50:hover { background-color: rgba(244, 63, 94, 0.12); }
+.dark .hover\:text-rose-600:hover, .dark .hover\:text-rose-700:hover { color: #fda4af; }
+.dark .border-rose-300 { border-color: rgba(244, 63, 94, 0.45); }
+.dark .text-amber-600 { color: #fcd34d; }
+.dark .bg-amber-50\/60 { background-color: rgba(245, 158, 11, 0.1); }
+.dark .bg-amber-200 { background-color: rgba(245, 158, 11, 0.3); }
+.dark .hover\:bg-amber-100:hover { background-color: rgba(245, 158, 11, 0.18); }
+.dark .border-amber-300 { border-color: rgba(245, 158, 11, 0.45); }
+.dark .bg-emerald-50, .dark .bg-emerald-50\/50 { background-color: rgba(16, 185, 129, 0.1); }
+.dark .hover\:bg-emerald-50:hover { background-color: rgba(16, 185, 129, 0.12); }
+.dark .text-emerald-800 { color: #6ee7b7; }
+.dark .border-emerald-300, .dark .ring-emerald-200 { border-color: rgba(16, 185, 129, 0.45); --tw-ring-color: rgba(16, 185, 129, 0.35); }
+.dark .bg-sky-50, .dark .hover\:bg-sky-50:hover { background-color: rgba(14, 165, 233, 0.12); }
+.dark .text-sky-700 { color: #7dd3fc; }
+.dark .border-sky-300 { border-color: rgba(14, 165, 233, 0.45); }
+.dark .bg-violet-200 { background-color: rgba(139, 92, 246, 0.3); }
+
+/* faixas da timeline do editor: claras com texto escuro também no tema escuro */
+.dark .bg-emerald-200, .dark .bg-sky-200 { color: #181b21; }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import Link from "next/link";
 import TopNav from "@/components/TopNav";
+import { SCRIPT_TEMA } from "@/components/TemaToggle";
 import { LEGAL, LEGAL_LINKS } from "@/lib/legal";
 import { googleFontsHref } from "@/lib/video/fonts";
 
@@ -16,8 +17,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
       <head>
+        {/* tema escolhido no sol/lua (sem escolha: escuro), aplicado antes de pintar */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
         {/* fontes usadas nos vídeos (legendas e textos na tela) */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
