@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { GlassCard, EmptyState, ProgressBar } from "@/components/ui";
-import BilboFace from "@/components/bilbo/BilboFace";
+import KairosIcone from "@/components/bilbo/KairosIcone";
 import MelhoresView from "@/components/bilbo/MelhoresView";
 
 type Post = {
@@ -116,22 +116,34 @@ export default function BilboPage() {
     }
   }
 
+  const virais = data?.cards.reduce((n, c) => n + c.best.filter((b) => b.viral).length, 0) ?? 0;
+
   return (
     <div className="space-y-6">
-      {/* faixa escura do Bilbo, no estilo da do Kairós no App do Aluno */}
+      {/* faixa do Kairós: a foto dele (quadrada) ao lado do título, igual à do App do Aluno */}
       <section className="relative overflow-hidden rounded-2xl bg-[#070605] shadow-glass ring-1 ring-gold-300/30">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(520px_240px_at_10%_30%,rgba(214,150,40,0.22),transparent_70%)]" />
         <div className="relative flex flex-wrap items-center justify-between gap-6 p-6 md:p-8">
           <div className="flex min-w-0 items-center gap-5">
-            <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-xl bg-[#14100a] ring-1 ring-[#e0b25a]/50 shadow-[0_0_36px_rgba(224,178,90,0.3)] md:h-28 md:w-28">
-              <BilboFace size={72} />
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/kairos-busto.webp"
+              alt="Kairós"
+              width={136}
+              height={136}
+              className="h-28 w-28 shrink-0 rounded-xl object-cover ring-1 ring-[#e0b25a]/50 shadow-[0_0_36px_rgba(224,178,90,0.3)] md:h-[136px] md:w-[136px]"
+            />
             <div className="min-w-0">
-              <div className="text-xs font-semibold uppercase tracking-[0.2em] text-[#e0b25a]">Agente de concorrentes</div>
-              <h1 className="mt-1 text-4xl font-semibold tracking-tight text-white">Bilbo</h1>
+              <div className="text-xs font-semibold uppercase tracking-[0.2em] text-[#e0b25a]">Vigia de concorrentes</div>
+              <h1 className="mt-1 text-4xl font-semibold tracking-tight text-white">Kairós</h1>
               <p className="mt-1 max-w-xl text-sm text-white/60">
-                Vigia {data?.cards.length ?? "…"} concorrentes e separa os posts que mais performaram na semana — comparando as views de cada post com a mediana do
-                próprio perfil. Você escolhe quais viram roteiro.
+                {!data
+                  ? "Consultando os concorrentes…"
+                  : !data.cards.length
+                    ? "Me diga quem vigiar: adicione concorrentes e eu acompanho todo dia."
+                    : virais
+                      ? `${virais === 1 ? "Um vídeo estourou" : `${virais} vídeos estouraram`} entre os ${data.cards.length} perfis que eu vigio. Estão logo abaixo — você escolhe quais viram roteiro.`
+                      : `Tudo calmo entre os ${data.cards.length} perfis que eu vigio. Quando um vídeo estourar, eu te aviso.`}
               </p>
             </div>
           </div>
@@ -168,7 +180,7 @@ export default function BilboPage() {
         (!data ? (
           <ProgressBar progress={0} indeterminate />
         ) : data.cards.length === 0 ? (
-          <EmptyState title="O Bilbo não está vigiando ninguém" description="Peça ao Claude: bilbo_set_watchlist com all=true para vigiar todos os concorrentes de Concorrência." />
+          <EmptyState title="O Kairós não está vigiando ninguém" description="Peça ao Claude: bilbo_set_watchlist com all=true para vigiar todos os concorrentes de Concorrência." />
         ) : (
           <div className="space-y-6">
             {data.cards.map((c) => (
@@ -200,12 +212,12 @@ function CompetitorCard({ card, viralFactor, taking, onTake }: { card: Card; vir
   const c = card.competitor;
   return (
     <GlassCard className="relative overflow-hidden p-0">
-      {/* selo do Bilbo: este perfil está sendo vigiado */}
+      {/* selo do Kairós: este perfil está sendo vigiado */}
       <div
-        title="Vigiado pelo Bilbo"
+        title="Vigiado pelo Kairós"
         className="absolute right-4 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-b from-gold-100 to-white text-2xl shadow-goldGlow ring-1 ring-gold-200"
       >
-        <BilboFace size={30} />
+        <KairosIcone size={34} />
       </div>
       <div className="grid lg:grid-cols-[380px_1fr]">
         {/* mockup do Instagram */}

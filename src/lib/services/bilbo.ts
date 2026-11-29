@@ -392,7 +392,7 @@ export async function trending(opts: TrendingOptions = {}) {
             .join(", ")}. Rode trending_this_week com refresh=true (ou bilbo_scan) para atualizar.`,
         }
       : {}),
-    ver_no_app: `${appUrl()}/bilbo`,
+    ver_no_app: `${appUrl()}/kairos`,
   };
 }
 

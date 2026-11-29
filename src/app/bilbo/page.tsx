@@ -1,5 +1,6 @@
-import BilboPage from "@/components/bilbo/BilboPage";
+import { redirect } from "next/navigation";
 
+// O Bilbo virou Kairós na tela: o link antigo leva pra /kairos.
 export default function Page() {
-  return <BilboPage />;
+  redirect("/kairos");
 }
