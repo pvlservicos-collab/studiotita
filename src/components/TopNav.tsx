@@ -25,6 +25,12 @@ export default function TopNav() {
   useEffect(() => {
     fetch("/api/bilbo/unseen").then((r) => r.json()).then((d) => setUnseen(d.unseen ?? 0)).catch(() => {});
   }, [pathname]);
+  // leu o aviso do Kairós no canto: some a bolinha do menu também
+  useEffect(() => {
+    const zerar = () => setUnseen(0);
+    window.addEventListener("kairos:visto", zerar);
+    return () => window.removeEventListener("kairos:visto", zerar);
+  }, []);
   const ativa = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   // no celular as abas rolam pro lado: deixa a aba aberta à vista

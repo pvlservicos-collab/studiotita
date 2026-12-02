@@ -19,7 +19,8 @@ type PostRow = VideoRow;
 const PERIODS = [
   { days: 1, label: "Último dia" },
   { days: 7, label: "7 dias" },
-  { days: 28, label: "28 dias" },
+  { days: 30, label: "30 dias" },
+  { days: 90, label: "90 dias" },
 ];
 
 type Linha = { label: string; value: number };
@@ -33,7 +34,7 @@ function fmtPct(v: number | null) {
 const inteiro = (n: number | null | undefined) => (n == null ? "" : new Intl.NumberFormat("pt-BR").format(n));
 
 export default function MetricsDashboard() {
-  const [days, setDays] = useState(28);
+  const [days, setDays] = useState(30);
   const [metrics, setMetrics] = useState<AccountMetrics | null>(null);
   const [posts, setPosts] = useState<PostRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -266,15 +267,25 @@ function Insights({ metrics, periodo }: { metrics: AccountMetrics; periodo: stri
   const ganhos = valorDe(metrics.breakdowns.follows_and_unfollows, "FOLLOWER");
   const perdidos = valorDe(metrics.breakdowns.follows_and_unfollows, "NON_FOLLOWER");
   const saldo = ganhos != null || perdidos != null ? (ganhos ?? 0) - (perdidos ?? 0) : null;
+  // acima de 30 dias a Meta só entrega em blocos somados: pessoas únicas viram aproximadas
+  const aprox = metrics.period.aproximado ? " (aprox.)" : "";
 
   return (
-    <Secao eyebrow={`Insights · ${periodo}`} titulo="Como a sua conta foi" sub="Passe o mouse num número pra ver o valor exato.">
+    <Secao
+      eyebrow={`Insights · ${periodo}`}
+      titulo="Como a sua conta foi"
+      sub={
+        aprox
+          ? "Passe o mouse num número pra ver o valor exato. Em 90 dias, contas alcançadas e contas que interagiram são aproximadas: a Meta só entrega 30 dias por vez e quem apareceu em mais de um mês conta mais de uma vez."
+          : "Passe o mouse num número pra ver o valor exato."
+      }
+    >
       <div className="grid gap-4 lg:grid-cols-3">
         {/* alcance */}
         <Categoria icone={Ico.olho} titulo="Alcance e descoberta" sub="Quantas pessoas o seu conteúdo encontrou" className="lg:col-span-2">
           <div className="flex flex-wrap items-end gap-x-12 gap-y-5">
             <Destaque valor={formatCount(v("views"))} completo={inteiro(v("views"))} label="Visualizações" />
-            <Destaque valor={formatCount(v("reach"))} completo={inteiro(v("reach"))} label="Contas alcançadas" />
+            <Destaque valor={formatCount(v("reach"))} completo={inteiro(v("reach"))} label={`Contas alcançadas${aprox}`} />
             {naoSeguidores != null && (
               <div className="pb-1">
                 <Chip>
@@ -315,8 +326,8 @@ function Insights({ metrics, periodo }: { metrics: AccountMetrics; periodo: stri
         <Categoria icone={Ico.coracao} titulo="Engajamento" sub="Como as pessoas reagiram ao que você postou" className="lg:col-span-2">
           <div className="flex flex-wrap items-end gap-x-12 gap-y-5">
             <Destaque valor={formatCount(v("total_interactions"))} completo={inteiro(v("total_interactions"))} label="Interações" />
-            <Destaque valor={formatCount(v("accounts_engaged"))} completo={inteiro(v("accounts_engaged"))} label="Contas que interagiram" />
-            <Destaque valor={fmtPct(razao(v("total_interactions"), v("reach")))} label="Taxa de engajamento" />
+            <Destaque valor={formatCount(v("accounts_engaged"))} completo={inteiro(v("accounts_engaged"))} label={`Contas que interagiram${aprox}`} />
+            <Destaque valor={fmtPct(razao(v("total_interactions"), v("reach")))} label={`Taxa de engajamento${aprox}`} />
           </div>
           <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             <Tile label="Curtidas" valor={formatCount(v("likes"))} completo={inteiro(v("likes"))} />
@@ -517,7 +528,7 @@ function MelhoresPosts({ posts }: { posts: PostRow[] }) {
       .map((p) => ({ p, v: c.valor(p) }))
       .filter((x) => x.v != null && x.v > 0)
       .sort((a, b) => b.v! - a.v!)
-      .slice(0, 4)
+      .slice(0, 10)
       .map((x) => x.p);
   }, [posts, criterio]);
 
@@ -557,7 +568,7 @@ function MelhoresPosts({ posts }: { posts: PostRow[] }) {
     <Secao
       eyebrow="Melhores posts"
       titulo="O que mais funcionou"
-      sub={`Os 4 melhores entre os seus ${posts.length} posts mais recentes.`}
+      sub={`Os ${top.length > 1 ? `${top.length} melhores` : "melhores"} entre os seus ${posts.length} posts mais recentes.`}
       acao={
         <div className="flex items-center gap-2">
           {seta(-1, pode.voltar)}

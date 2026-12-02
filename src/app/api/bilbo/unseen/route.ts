@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { apiErrorResponse } from "@/lib/apiError";
-import { markAllSeen, unseenCount } from "@/lib/services/bilbo";
+import { markAllSeen, novidadesKairos } from "@/lib/services/bilbo";
 
 export const dynamic = "force-dynamic";
 
 /** Bolinha de notificação do Bilbo no menu. */
 export async function GET(_req: NextRequest) {
   try {
-    return NextResponse.json({ unseen: await unseenCount() });
+    return NextResponse.json({ unseen: await novidadesKairos() });
   } catch {
     return NextResponse.json({ unseen: 0 });
   }

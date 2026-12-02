@@ -356,7 +356,12 @@ function readBreakdown(data: any): Breakdown {
 }
 
 export interface AccountMetrics {
-  period: { days: number; since: string; until: string };
+  /**
+   * aproximado: período acima de 30 dias. A Meta não aceita mais de 30 dias por consulta, então
+   * o período vem em blocos somados — exato pras contagens (views, interações, seguidores), mas
+   * alcance e contas engajadas (pessoas únicas) contam duas vezes quem apareceu em mais de um bloco.
+   */
+  period: { days: number; since: string; until: string; aproximado?: boolean };
   profile: Awaited<ReturnType<typeof fetchAccountSummary>>;
   totals: Record<string, number>;
   breakdowns: Record<string, Breakdown>;
@@ -368,46 +373,68 @@ export interface AccountMetrics {
   errors: string[];
 }
 
+/** A Meta recusa mais de 30 dias (2.592.000 s) entre since e until numa consulta. */
+const MAX_DIAS_POR_CONSULTA = 30;
+export const MAX_DIAS_METRICAS = 90;
+
 /**
- * Tudo o que a Meta informa sobre a conta num período de 1 a 28 dias.
- * Cada bloco é buscado separado: se um falhar, os outros continuam e o erro
- * vai para `errors`.
+ * Tudo o que a Meta informa sobre a conta num período de 1 a 90 dias (igual ao App do Aluno).
+ * Até 30 dias é uma consulta só; acima disso, blocos de 30 encostados (sem dia repetido) e
+ * somados — ver `period.aproximado`. Cada bloco é buscado separado: se um falhar, os outros
+ * continuam e o erro vai para `errors`.
  */
-export async function fetchAccountMetrics(days = 28): Promise<AccountMetrics> {
+export async function fetchAccountMetrics(days = 30): Promise<AccountMetrics> {
   const { igUserId } = requireConfig();
-  const safeDays = Math.min(Math.max(Math.round(days), 1), 28);
+  const safeDays = Math.min(Math.max(Math.round(days), 1), MAX_DIAS_METRICAS);
   const until = Math.floor(Date.now() / 1000);
   const since = until - safeDays * 86400;
-  const range = { since: String(since), until: String(until) };
-  const errors: string[] = [];
+  const errors = new Set<string>();
+
+  // blocos do mais antigo pro mais recente: [since, +30d], [+30d, +60d], ...
+  const blocos: { since: string; until: string }[] = [];
+  for (let s = since; s < until; s += MAX_DIAS_POR_CONSULTA * 86400) {
+    blocos.push({ since: String(s), until: String(Math.min(s + MAX_DIAS_POR_CONSULTA * 86400, until)) });
+  }
 
   const attempt = async <T>(label: string, fn: () => Promise<T>, fallback: T): Promise<T> => {
     try {
       return await fn();
     } catch (err) {
-      errors.push(`${label}: ${(err as Error).message}`);
+      errors.add(`${label}: ${(err as Error).message}`);
       return fallback;
     }
   };
 
   const insights = (params: Record<string, string>) => graphGet(`${igUserId}/insights`, params);
 
-  const [profile, totalsData, dailyData, breakdownData, followerDemo, engagedDemo] = await Promise.all([
-    fetchAccountSummary(),
-    attempt(
-      "totais",
-      () => insights({ metric: ACCOUNT_TOTAL_METRICS.join(","), period: "day", metric_type: "total_value", ...range }),
-      null as any
-    ),
-    attempt("série diária", () => insights({ metric: "reach,follower_count", period: "day", ...range }), null as any),
-    Promise.all(
-      BREAKDOWNS.map((b) =>
-        attempt(
-          b.key,
-          () => insights({ metric: b.metric, period: "day", metric_type: "total_value", breakdown: b.breakdown, ...range }),
-          null as any
+  const porBloco = (range: { since: string; until: string }) =>
+    Promise.all([
+      attempt(
+        "totais",
+        () => insights({ metric: ACCOUNT_TOTAL_METRICS.join(","), period: "day", metric_type: "total_value", ...range }),
+        null as any
+      ),
+      attempt("alcance por dia", () => insights({ metric: "reach", period: "day", ...range }), null as any),
+      Promise.all(
+        BREAKDOWNS.map((b) =>
+          attempt(
+            b.key,
+            () => insights({ metric: b.metric, period: "day", metric_type: "total_value", breakdown: b.breakdown, ...range }),
+            null as any
+          )
         )
-      )
+      ),
+    ]);
+
+  // seguidores por dia: a Meta só entrega os últimos 30 dias (sem contar hoje), então vai numa consulta à parte
+  const desdeSeguidores = Math.max(since, until - 28 * 86400);
+  const [profile, resultados, seguidoresPorDia, followerDemo, engagedDemo] = await Promise.all([
+    fetchAccountSummary(),
+    Promise.all(blocos.map(porBloco)),
+    attempt(
+      "seguidores por dia",
+      () => insights({ metric: "follower_count", period: "day", since: String(desdeSeguidores), until: String(until) }),
+      null as any
     ),
     Promise.all(
       DEMOGRAPHIC_BREAKDOWNS.map((b) =>
@@ -436,20 +463,35 @@ export async function fetchAccountMetrics(days = 28): Promise<AccountMetrics> {
     ),
   ]);
 
+  // soma dos blocos (com um bloco só, é o próprio valor)
   const totals: Record<string, number> = {};
-  for (const item of totalsData?.data ?? []) {
-    if (item.total_value?.value != null) totals[item.name] = item.total_value.value;
+  const somaPorRotulo: Record<string, Map<string, number>> = {};
+  const porDia: Record<string, Map<string, number>> = { reach: new Map(), follower_count: new Map() };
+  for (const [totalsData, dailyData, breakdownData] of [...resultados, [null, seguidoresPorDia, []] as const]) {
+    for (const item of totalsData?.data ?? []) {
+      if (item.total_value?.value != null) totals[item.name] = (totals[item.name] ?? 0) + item.total_value.value;
+    }
+    BREAKDOWNS.forEach((b, i) => {
+      if (!breakdownData.length) return;
+      const m = (somaPorRotulo[b.key] ??= new Map());
+      for (const r of readBreakdown(breakdownData[i])) m.set(r.label, (m.get(r.label) ?? 0) + r.value);
+    });
+    for (const nome of Object.keys(porDia)) {
+      const valores = (dailyData?.data ?? []).find((d: any) => d.name === nome)?.values ?? [];
+      for (const v of valores) {
+        const dia = v.end_time?.slice(0, 10);
+        if (dia && !porDia[nome].has(dia)) porDia[nome].set(dia, v.value ?? 0);
+      }
+    }
   }
 
   const breakdowns: Record<string, Breakdown> = {};
-  BREAKDOWNS.forEach((b, i) => {
-    breakdowns[b.key] = readBreakdown(breakdownData[i]);
-  });
+  for (const b of BREAKDOWNS) {
+    breakdowns[b.key] = [...(somaPorRotulo[b.key] ?? new Map())].map(([label, value]) => ({ label, value })).sort((x, y) => y.value - x.value);
+  }
 
-  const series = (name: string) =>
-    (dailyData?.data ?? [])
-      .find((d: any) => d.name === name)
-      ?.values?.map((v: any) => ({ date: v.end_time?.slice(0, 10), value: v.value ?? 0 })) ?? [];
+  const series = (nome: string) =>
+    [...porDia[nome]].map(([date, value]) => ({ date, value })).sort((a, b) => a.date.localeCompare(b.date));
 
   const demo = (list: any[]) =>
     Object.fromEntries(DEMOGRAPHIC_BREAKDOWNS.map((b, i) => [b, readBreakdown(list[i])])) as Record<
@@ -462,12 +504,13 @@ export async function fetchAccountMetrics(days = 28): Promise<AccountMetrics> {
       days: safeDays,
       since: new Date(since * 1000).toISOString(),
       until: new Date(until * 1000).toISOString(),
+      ...(blocos.length > 1 ? { aproximado: true } : {}),
     },
     profile,
     totals,
     breakdowns,
     daily: { reach: series("reach"), follower_count: series("follower_count") },
     demographics: { followers: demo(followerDemo), engaged_this_month: demo(engagedDemo) },
-    errors,
+    errors: [...errors],
   };
 }

@@ -64,7 +64,7 @@ export const MCP_TOOL_GROUPS: { group: string; tools: { name: string; what: stri
       { name: "get_video", what: "Um vídeo com métricas completas e todas as análises." },
       { name: "sync_videos_from_meta", what: "Puxa os posts mais recentes do Augusto e atualiza as métricas (até 500)." },
       { name: "add_video", what: "Cadastra um vídeo manualmente pela URL." },
-      { name: "get_account_metrics", what: "Métricas da conta ao vivo (1 a 28 dias): totais, alcance diário, formatos, público." },
+      { name: "get_account_metrics", what: "Métricas da conta ao vivo (1 a 90 dias): totais, alcance diário, formatos, público." },
     ],
   },
   {

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import Link from "next/link";
 import TopNav from "@/components/TopNav";
+import KairosAviso from "@/components/KairosAviso";
 import { SCRIPT_TEMA } from "@/components/TemaToggle";
 import { LEGAL, LEGAL_LINKS } from "@/lib/legal";
 import { googleFontsHref } from "@/lib/video/fonts";
@@ -39,6 +40,8 @@ export default function RootLayout({
             ))}
           </footer>
         </div>
+        {/* bolinha do Kairós no canto quando um vídeo dos concorrentes estoura (igual ao App do Aluno) */}
+        <KairosAviso />
       </body>
     </html>
   );

@@ -63,7 +63,7 @@ const PODERES: { titulo: string; icone: string; texto: string; perguntas: string
     titulo: "Todas as suas métricas",
     icone: "📊",
     texto: "Alcance, views, interações, visitas, cliques no link, seguidores ganhos e perdidos, público e cada post com views, salvamentos, compartilhamentos e retenção.",
-    perguntas: ["Como foi meu Instagram nos últimos 28 dias?", "Quais foram meus 5 melhores reels do mês e por quê?"],
+    perguntas: ["Como foi meu Instagram nos últimos 30 dias?", "Quais foram meus 5 melhores reels do mês e por quê?"],
   },
   {
     titulo: "Os prompts da Biblioteca",

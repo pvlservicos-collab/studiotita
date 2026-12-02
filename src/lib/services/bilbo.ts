@@ -9,7 +9,7 @@
  * "Roteiros salvos". Pelo conector, scriptFromPost já devolve o roteiro NOVO
  * do Augusto inspirado no post.
  */
-import { put } from "@vercel/blob";
+import { guardarImagem } from "@/lib/blob";
 import { query, queryOne } from "@/lib/db";
 import { syncCompetitor } from "@/lib/services/competitors";
 import { requestAnalysis } from "@/lib/services/analyses";
@@ -28,21 +28,8 @@ export const VIRAL_FACTOR = 2;
 export class BilboInputError extends Error {}
 
 // ------------------------------------------------------------ imagens
-const isImage = (b: Buffer) => (b[0] === 0xff && b[1] === 0xd8) || b.subarray(1, 4).toString() === "PNG" || b.subarray(8, 12).toString() === "WEBP";
-
 /** Copia uma imagem da CDN da Meta (que expira) para o Blob. */
-async function keepImage(path: string, url: string | null): Promise<string | null> {
-  if (!url || !process.env.BLOB_READ_WRITE_TOKEN) return null;
-  try {
-    const r = await fetch(url);
-    const b = Buffer.from(await r.arrayBuffer());
-    if (!r.ok || !isImage(b)) return null;
-    const out = await put(path, b, { access: "public", token: process.env.BLOB_READ_WRITE_TOKEN, addRandomSuffix: false, contentType: "image/jpeg" });
-    return out.url;
-  } catch {
-    return null;
-  }
-}
+const keepImage = guardarImagem;
 
 // ------------------------------------------------------------ vigiados
 export async function listWatched() {
@@ -465,4 +452,161 @@ export async function scriptFromPost(
     },
     ver_no_app: `${appUrl()}/roteiros`,
   };
+}
+
+// ------------------------------------------------------------ tela do Kairós (igual ao App do Aluno)
+/** períodos da tela do Kairós (igual ao App do Aluno) */
+export const PERIODOS_KAIROS = [7, 14, 30];
+/** quantos vídeos recentes entram na mediana (a régua do "normal" do perfil) */
+const BASE_DA_MEDIANA = 30;
+
+/** mediana das views dos últimos 30 vídeos de cada vigiado */
+const MEDIANAS = `
+  med as (
+    select w.competitor_id id,
+           (select percentile_cont(0.5) within group (order by t.views)
+              from (select views from videos
+                     where competitor_id = w.competitor_id and views is not null
+                     order by posted_at desc limit ${BASE_DA_MEDIANA}) t) as mediana
+      from bilbo_watch w
+  )`;
+
+type VideoKairos = {
+  id: string;
+  caption: string | null;
+  permalink: string | null;
+  posted_at: string | null;
+  views: number | null;
+  likes: number | null;
+  comments: number | null;
+  thumb: string | null;
+};
+
+/** Erros da última varredura por @ (o chip do concorrente fica amarelo, como no App do Aluno). */
+async function errosDaUltimaVarredura() {
+  const r = await queryOne<{ report: unknown }>(`select report from bilbo_runs order by created_at desc limit 1`);
+  const lista = Array.isArray(r?.report) ? (r!.report as { username: string; ok: boolean; erro?: string }[]) : [];
+  return new Map(lista.filter((x) => !x.ok).map((x) => [x.username, x.erro ?? "falhou"]));
+}
+
+/**
+ * Tudo da tela do Kairós num período (7, 14 ou 30 dias), no mesmo formato do App
+ * do Aluno: por concorrente, o perfil, os 9 vídeos mais recentes e os 3 melhores
+ * do período; no topo, os que estouraram de todos os perfis juntos. Cada melhor
+ * traz também o estado do "Pegar roteiro" (só o Augusto tem).
+ */
+export async function visaoGeral(dias = 7) {
+  const periodo = PERIODOS_KAIROS.includes(dias) ? dias : 7;
+  const vigiados = await listWatched();
+  const erros = await errosDaUltimaVarredura();
+
+  const medianas = await query<{ id: string; mediana: number | null }>(`with ${MEDIANAS} select id, mediana from med`);
+  const medianaDe = new Map(medianas.map((m) => [m.id, m.mediana != null ? Number(m.mediana) : null]));
+
+  const recentes = await query<VideoKairos & { competitor_id: string }>(
+    `select * from (
+       select v.competitor_id, v.id, left(v.caption, 220) caption, v.permalink, v.posted_at, v.views, v.likes, v.comments,
+              coalesce(v.thumb_blob, v.thumbnail_url) thumb,
+              row_number() over (partition by v.competitor_id order by v.posted_at desc) pos
+         from videos v join bilbo_watch w on w.competitor_id = v.competitor_id) t
+      where pos <= 9 order by posted_at desc`
+  );
+  const doPeriodo = await query<VideoKairos & { competitor_id: string; saved_at: string | null; seen: boolean | null; analysis_status: string | null }>(
+    `select v.competitor_id, v.id, left(v.caption, 220) caption, v.permalink, v.posted_at, v.views, v.likes, v.comments,
+            coalesce(v.thumb_blob, v.thumbnail_url) thumb, p.saved_at, p.seen,
+            (select a.status from analyses a where a.video_id = v.id order by a.requested_at desc limit 1) analysis_status
+       from videos v
+       join bilbo_watch w on w.competitor_id = v.competitor_id
+       left join bilbo_picks p on p.video_id = v.id
+      where v.posted_at >= now() - make_interval(days => $1) and coalesce(v.views, 0) > 0
+      order by v.views desc`,
+    [periodo]
+  );
+
+  const comNota = <T extends VideoKairos & { competitor_id: string }>(v: T) => {
+    const mediana = medianaDe.get(v.competitor_id) ?? null;
+    const vezes = mediana ? (v.views ?? 0) / mediana : null;
+    return { ...v, vezes_o_normal: vezes, estourou: (vezes ?? 0) >= VIRAL_FACTOR };
+  };
+
+  const cards = vigiados.map((c) => ({
+    concorrente: {
+      id: c.id,
+      username: c.username,
+      name: c.name,
+      followers_count: c.followers_count,
+      media_count: c.media_count,
+      profile_picture_url: c.avatar_url,
+      last_synced_at: c.last_synced_at,
+      ultimo_erro: erros.get(c.username) ?? null,
+    },
+    views_tipicas: medianaDe.get(c.id) ?? null,
+    recentes: recentes.filter((v) => v.competitor_id === c.id),
+    melhores: doPeriodo.filter((v) => v.competitor_id === c.id).slice(0, PICKS_PER_COMPETITOR).map(comNota),
+  }));
+  // quem tem o vídeo mais forte do período aparece primeiro
+  const forca = (card: (typeof cards)[number]) => (card.melhores.length ? Math.max(...card.melhores.map((m) => m.vezes_o_normal ?? 0)) : -1);
+  cards.sort((a, b) => forca(b) - forca(a));
+
+  const usernameDe = new Map(vigiados.map((c) => [c.id, c.username]));
+  const destaques = doPeriodo
+    .map(comNota)
+    .filter((v) => v.estourou)
+    .sort((a, b) => (b.vezes_o_normal ?? 0) - (a.vezes_o_normal ?? 0))
+    .slice(0, 12)
+    .map((v) => ({ ...v, username: usernameDe.get(v.competitor_id) ?? "" }));
+
+  const ultima = await queryOne<{ created_at: string }>(`select created_at from bilbo_runs order by created_at desc limit 1`);
+  return {
+    dias: periodo,
+    fator_viral: VIRAL_FACTOR,
+    max_concorrentes: MAX_WATCH,
+    ultima_varredura: ultima?.created_at ?? null,
+    destaques,
+    cards,
+    tem_instagram: true,
+  };
+}
+
+/** Vídeos da semana que estouraram (≥ 2× o normal) e o Augusto ainda não viu: a bolinha do menu e do canto. */
+export async function novidadesKairos() {
+  const r = await queryOne<{ n: number }>(
+    `with ${MEDIANAS}
+     select count(*)::int n
+       from bilbo_picks p
+       join videos v on v.id = p.video_id
+       join med on med.id = p.competitor_id
+      where not p.seen and v.posted_at >= now() - interval '${WEEK_DAYS} days'
+        and med.mediana > 0 and v.views >= ${VIRAL_FACTOR} * med.mediana`
+  );
+  return r?.n ?? 0;
+}
+
+/**
+ * Os vídeos da semana que mais passaram do normal do próprio perfil (todos os
+ * vigiados juntos; abaixo do normal não entra). É o popup do Kairós no canto da tela.
+ */
+export async function viralizadosDaSemana(n = 5) {
+  const rows = await query<VideoKairos & { username: string; foto: string | null; vezes_o_normal: number | string; novo: boolean }>(
+    `with ${MEDIANAS}
+     select v.id, c.username, coalesce(w.avatar_blob, c.profile_picture_url) foto, left(v.caption, 220) caption, v.permalink, v.posted_at,
+            v.views, v.likes, v.comments, coalesce(v.thumb_blob, v.thumbnail_url) thumb, v.views / med.mediana vezes_o_normal,
+            coalesce(p.seen = false, false) novo
+       from videos v
+       join bilbo_watch w on w.competitor_id = v.competitor_id
+       join competitors c on c.id = v.competitor_id
+       join med on med.id = v.competitor_id
+       left join bilbo_picks p on p.video_id = v.id
+      where v.posted_at >= now() - interval '${WEEK_DAYS} days'
+        and med.mediana > 0 and v.views > med.mediana
+      order by v.views / med.mediana desc
+      limit $1`,
+    [Math.min(Math.max(n, 1), 20)]
+  );
+  return rows.map((r) => ({ ...r, vezes_o_normal: Number(r.vezes_o_normal) }));
+}
+
+/** Para de vigiar um concorrente (ele continua em Concorrência). */
+export async function pararDeVigiar(competitorId: string) {
+  await query(`delete from bilbo_watch where competitor_id = $1`, [competitorId]);
 }

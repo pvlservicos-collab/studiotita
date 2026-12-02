@@ -1,6 +1,7 @@
 import { query, queryOne } from "@/lib/db";
 import type { VideoRow } from "@/lib/types";
-import { fetchRecentMedia, fetchMediaInsights } from "@/lib/meta";
+import { fetchRecentMedia, fetchMediaInsights, metaGraphRequest } from "@/lib/meta";
+import { guardarImagem } from "@/lib/blob";
 
 const SELECT_VIDEOS = `
   select v.*,
@@ -58,15 +59,23 @@ export async function listVideos(filter: VideoFilter = {}): Promise<VideoRow[]> 
               or array_to_string(a.categories, ' ') ilike $${params.length})))`
     );
   }
-  return query<VideoRow>(
+  const rows = await query<VideoRow>(
     `${SELECT_VIDEOS} ${where.length ? `where ${where.join(" and ")}` : ""}
      order by coalesce(v.posted_at, v.created_at) desc`,
     params
   );
+  return rows.map(comCapaGuardada);
 }
 
 export async function getVideo(id: string): Promise<VideoRow | null> {
-  return queryOne<VideoRow>(`${SELECT_VIDEOS} where v.id = $1`, [id]);
+  const v = await queryOne<VideoRow>(`${SELECT_VIDEOS} where v.id = $1`, [id]);
+  return v && comCapaGuardada(v);
+}
+
+/** A capa guardada no Blob (fixa) passa na frente do link da Meta (que vence em poucos dias). */
+function comCapaGuardada(v: VideoRow): VideoRow {
+  const blob = (v as VideoRow & { thumb_blob?: string | null }).thumb_blob;
+  return blob ? { ...v, thumbnail_url: blob } : v;
 }
 
 /** Cópia própria do arquivo (quando a Meta não libera o vídeo de outra conta). */
@@ -191,5 +200,57 @@ export async function syncVideosFromMeta(limit = 25) {
     }
   }
 
-  return { created, updated, total: media.length };
+  // capas: guarda no Blob as que ainda não foram guardadas (as novas e as antigas que faltarem)
+  const capas = await guardarCapasQueFaltam(Math.max(limit, 25)).catch(() => null);
+
+  return { created, updated, total: media.length, capas_guardadas: capas?.guardadas ?? 0 };
+}
+
+/**
+ * Guarda no Blob a capa dos posts do Augusto que ainda não têm uma. O link da
+ * Meta vence em poucos dias: se o guardado no banco já venceu, pede um novo pra
+ * Meta pelo id da mídia. Devolve quantas guardou e quantas ainda faltam.
+ */
+export async function guardarCapasQueFaltam(max = 60) {
+  const faltando = await query<{ id: string; ig_media_id: string; thumbnail_url: string | null }>(
+    `select id, ig_media_id, thumbnail_url from videos
+      where competitor_id is null and source = 'meta' and ig_media_id is not null and thumb_blob is null
+      order by posted_at desc nulls last limit $1`,
+    [max]
+  );
+  let guardadas = 0;
+  const falhas: string[] = [];
+  for (let i = 0; i < faltando.length; i += 6) {
+    await Promise.all(
+      faltando.slice(i, i + 6).map(async (v) => {
+        const caminho = `posts/capa-${v.id}.jpg`;
+        let url = await guardarImagem(caminho, v.thumbnail_url);
+        if (!url) {
+          try {
+            const m = (await metaGraphRequest("GET", v.ig_media_id, { fields: "thumbnail_url,media_url,media_type" })) as {
+              thumbnail_url?: string;
+              media_url?: string;
+              media_type?: string;
+            };
+            const novo = m.thumbnail_url ?? (m.media_type !== "VIDEO" ? m.media_url ?? null : null);
+            if (novo) {
+              await query(`update videos set thumbnail_url = $2 where id = $1`, [v.id, novo]);
+              url = await guardarImagem(caminho, novo);
+            }
+          } catch (err) {
+            falhas.push(`${v.ig_media_id}: ${(err as Error).message}`);
+          }
+        }
+        if (url) {
+          await query(`update videos set thumb_blob = $2 where id = $1`, [v.id, url]);
+          guardadas++;
+        }
+      })
+    );
+  }
+  const resto = await queryOne<{ n: number }>(
+    `select count(*)::int n from videos
+      where competitor_id is null and source = 'meta' and ig_media_id is not null and thumb_blob is null`
+  );
+  return { guardadas, faltam: resto?.n ?? 0, falhas: falhas.slice(0, 5) };
 }

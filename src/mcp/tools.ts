@@ -559,11 +559,11 @@ export function registerTools(server: McpServer) {
   tool<{ days?: number }>("get_account_metrics", {
     title: "Métricas da conta",
     description:
-      "Métricas da conta do Instagram ao vivo da Meta, num período de 1 a 28 dias: perfil (seguidores), totais (views, alcance, contas engajadas, interações, " +
+      "Métricas da conta do Instagram ao vivo da Meta, num período de 1 a 90 dias (acima de 30, em blocos de 30 somados: alcance e contas engajadas ficam aproximados): perfil (seguidores), totais (views, alcance, contas engajadas, interações, " +
       "curtidas, comentários, compartilhamentos, salvamentos, visitas ao perfil, cliques no link), alcance por dia, alcance seguidores × não seguidores, " +
       "views/interações por formato (reels, stories, posts), seguidores ganhos e perdidos, e público (idade, gênero, cidade, país).",
-    inputSchema: { days: z.number().int().min(1).max(28).optional().describe("Período em dias (padrão 28)") },
-  }, async ({ days }) => ({ metrics: await fetchAccountMetrics(days ?? 28) }));
+    inputSchema: { days: z.number().int().min(1).max(90).optional().describe("Período em dias (padrão 30)") },
+  }, async ({ days }) => ({ metrics: await fetchAccountMetrics(days ?? 30) }));
 
   // ------------------------------------------------------------ análises
   tool("get_default_prompt", {
