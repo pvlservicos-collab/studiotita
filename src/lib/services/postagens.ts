@@ -434,17 +434,20 @@ export async function cancelarById(id: string) {
 
 /** A aba Agenda: as programadas (da mais próxima para a mais longe) e as últimas publicadas. */
 export async function agenda() {
-  const campos = `id, status, title, caption, video_url, cover_url, thumb_offset, scheduled_at, published_at, permalink, error_message, created_at`;
+  const campos = `id, status, title, caption, video_url, cover_url, thumb_offset, scheduled_at, published_at, permalink, error_message, created_at, updated_at`;
   const agendadas = await query<Partial<PostagemRow>>(
     `select ${campos} from postagens where status in ('agendado', 'fila', 'processando') order by coalesce(scheduled_at, now()) limit 50`
   );
   const rascunhos = await query<Partial<PostagemRow>>(
-    `select ${campos} from postagens where status in ('rascunho', 'erro') and expires_at > now() order by updated_at desc limit 20`
+    `select ${campos} from postagens where status = 'rascunho' and expires_at > now() order by updated_at desc limit 20`
+  );
+  const erros = await query<Partial<PostagemRow>>(
+    `select ${campos} from postagens where status = 'erro' and expires_at > now() order by updated_at desc limit 20`
   );
   const publicadas = await query<Partial<PostagemRow>>(
     `select ${campos} from postagens where status = 'publicado' order by published_at desc limit 20`
   );
-  return { agendadas, rascunhos, publicadas, conta: process.env.INSTAGRAM_USERNAME || "augustotita" };
+  return { agendadas, rascunhos, erros, publicadas, conta: process.env.INSTAGRAM_USERNAME || "augustotita" };
 }
 
 /** A rascunho mais recente (para abrir a tela sem id); cria uma vazia se não houver. */
@@ -466,4 +469,35 @@ export async function transcricaoById(id: string) {
   const texto = trechos.map((t) => t.texto).join(" ").replace(/\s+/g, " ").trim();
   await query(`update postagens set transcricao = $2, transcricao_video = $3 where id = $1`, [id, texto, p.video_url]);
   return { id, transcricao: texto, legenda_atual: p.caption };
+}
+
+/** Gera um campo (ou todos) pela fala do vídeo, no servidor — usado pelo botão da página do link. */
+export async function gerarCampo(id: string, campo: string) {
+  const ALVO: Record<string, string> = {
+    legenda: "legenda: gancho forte na primeira linha, corpo curto em parágrafos, chamada para ação no fim e até 5 hashtags no final (máx. 2.200 caracteres)",
+    primeiro_comentario: "primeiro_comentario: curto, puxa conversa ou reforça a chamada para ação",
+    nome_do_audio: "nome_do_audio: nome curto e chamativo para o áudio original (até 40 caracteres)",
+    titulo: "titulo: 3 a 6 palavras sobre o assunto do vídeo (uso interno)",
+  };
+  const campos = campo === "tudo" ? Object.keys(ALVO) : [campo];
+  if (!campos.every((c) => ALVO[c])) throw new PostagemInputError("Campo inválido para gerar.");
+  const { transcricao } = await transcricaoById(id);
+  const { generateJsonWithGemini } = await import("@/lib/gemini");
+  const props = Object.fromEntries(campos.map((c) => [c, { type: "STRING" }]));
+  const { result } = await generateJsonWithGemini<Record<string, string>>(
+    `Você escreve os textos de Reels do Augusto Titã (mentor de negócios, tom direto, firme e motivador, em português do Brasil, sem emojis em excesso).
+A partir da fala do vídeo abaixo, escreva:
+${campos.map((c) => "- " + ALVO[c]).join("\n")}
+
+FALA DO VÍDEO:
+${transcricao || "(o vídeo não tem fala)"}`,
+    { type: "OBJECT", properties: props, required: campos },
+    { temperature: 0.8 }
+  );
+  await updateById(id, {
+    caption: result.legenda,
+    first_comment: result.primeiro_comentario,
+    audio_name: result.nome_do_audio?.slice(0, 60),
+    title: result.titulo,
+  });
 }

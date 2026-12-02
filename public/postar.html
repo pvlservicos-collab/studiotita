@@ -169,6 +169,72 @@
   .ag-ac { display: flex; gap: 14px; flex: none; }
   .ag-vazio { padding: 6px 16px; line-height: 19px; }
   .link.red { color: var(--red); }
+  /* calendário da agenda */
+  .cal-bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); flex: none; flex-wrap: wrap; }
+  .cal-nav { display: flex; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; }
+  .cal-nav button { width: 38px; height: 30px; display: flex; align-items: center; justify-content: center; }
+  .cal-nav button + button { border-left: 1px solid var(--line); }
+  .cal-nav button:hover, .cal-hoje:hover, .cal-views button:hover { background: var(--modal-2); }
+  .cal-hoje { border: 1px solid var(--line); border-radius: 99px; padding: 5px 12px; color: var(--sub); }
+  .cal-tit { flex: 1; text-align: center; font-size: 15px; font-weight: 600; min-width: 140px; }
+  .cal-views { display: flex; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; }
+  .cal-views button { padding: 6px 12px; color: var(--sub); }
+  .cal-views button + button { border-left: 1px solid var(--line); }
+  .cal-views button.on { background: #12352a; color: #dff7ea; }
+  .cal-body { flex-direction: column; }
+  .cal-grid { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .cal-head { display: grid; grid-template-columns: 56px repeat(var(--n), 1fr); border-bottom: 1px solid var(--line); flex: none; }
+  .cal-dh { text-align: center; padding: 8px 0; font-weight: 600; font-size: 13px; border-left: 1px solid var(--line); text-transform: capitalize; }
+  .cal-dh.hoje { color: #8be0b4; }
+  .cal-scroll { flex: 1; overflow-y: auto; min-height: 0; }
+  .cal-rows { display: grid; grid-template-columns: 56px repeat(var(--n), 1fr); position: relative; }
+  .cal-h { height: 80px; border-bottom: 1px solid #2a2d33; position: relative; }
+  .cal-gut .cal-h { border-bottom-color: transparent; }
+  .cal-gut .cal-h span { position: absolute; right: 8px; top: -7px; font-size: 11px; color: var(--sub); }
+  .cal-gut .cal-h:first-child span { display: none; }
+  .cal-col { position: relative; border-left: 1px solid var(--line); }
+  .cal-col.hoje { background: rgba(40, 120, 80, .08); }
+  .now { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px solid #e7e7e7; z-index: 3; }
+  .now::before { content: ""; position: absolute; left: -5px; top: -5px; width: 9px; height: 9px; border-radius: 50%; background: #ff4d6d; }
+  .ev-pos { position: absolute; left: 4px; right: 4px; z-index: 2; }
+  .ev { display: flex; flex-direction: column; gap: 6px; width: 100%; min-height: 72px; text-align: left; padding: 7px 9px; border-radius: 6px; background: #1b2a4a; border: 1px solid #2c4a86; border-left: 3px solid #3b82f6; overflow: hidden; }
+  .ev:hover { filter: brightness(1.12); }
+  .ev-l1 { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; }
+  .ev-l1 b { color: #9cc3ff; font-weight: 700; }
+  .ev .bd { font-style: normal; font-size: 10.5px; font-weight: 600; background: #2f6bf0; color: #fff; padding: 1px 6px; border-radius: 4px; flex: none; }
+  .ev-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+  .ev-l2 { font-size: 11.5px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ev-l2::before { content: "●"; color: #3b82f6; margin-right: 5px; font-size: 9px; }
+  .ev-pub { background: #173323; border-color: #2a6b47; border-left-color: #34c37a; }
+  .ev-pub .ev-l1 b { color: #8be0b4; } .ev-pub .bd { background: #23a165; } .ev-pub .ev-l2::before { color: #34c37a; }
+  .ev-pub-ing { background: #3a3014; border-color: #6e5a22; border-left-color: #e7b85a; }
+  .ev-pub-ing .ev-l1 b { color: #f3d58c; } .ev-pub-ing .bd { background: #b58a2c; }
+  .ev-erro { background: #3a1820; border-color: #7a2c3a; border-left-color: var(--red); }
+  .ev-erro .ev-l1 b { color: #ffb3b9; } .ev-erro .bd { background: var(--red); }
+  .mes { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
+  .mes-g { grid-auto-rows: minmax(84px, 1fr) !important; }
+  .mes-sem { display: grid; grid-template-columns: repeat(7, 1fr); border-bottom: 1px solid var(--line); }
+  .mes-sem span { text-align: center; padding: 7px 0; color: var(--sub); font-size: 12px; font-weight: 600; text-transform: uppercase; }
+  .mes-g { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); grid-auto-rows: 1fr; min-height: 0; }
+  .mes-c { border-right: 1px solid #2a2d33; border-bottom: 1px solid #2a2d33; padding: 4px; display: flex; flex-direction: column; gap: 3px; min-height: 0; overflow: hidden; cursor: pointer; }
+  .mes-c.fora { opacity: .45; }
+  .mes-c.hoje .mes-n { background: #2f6bf0; color: #fff; }
+  .mes-n { align-self: flex-start; font-size: 12px; padding: 1px 6px; border-radius: 99px; }
+  .mes-ev { font-size: 11.5px; text-align: left; padding: 2px 5px; border-radius: 4px; background: #1b2a4a; border-left: 3px solid #3b82f6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mes-ev.ev-pub { background: #173323; border-left-color: #34c37a; }
+  .mes-ev.ev-erro { background: #3a1820; border-left-color: var(--red); }
+  .mes-ev.ev-pub-ing { background: #3a3014; border-left-color: #e7b85a; }
+  .mes-mais { font-size: 11px; padding-left: 4px; }
+  .lista { padding: 4px 0 24px; }
+  .lista-it { padding: 4px 16px; }
+  .lista-it .ev { min-height: 0; }
+  .dlg .danger { color: var(--red); font-weight: 700; }
+  @media (max-width: 760px) {
+    .cal-bar { gap: 8px; }
+    .cal-tit { order: -1; flex-basis: 100%; text-align: left; }
+    .cal-views button { padding: 6px 9px; }
+    .mes-ev b { display: none; }
+  }
   /* Gerar com Claude */
   .genrow { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px 2px; color: var(--sub); font-size: 12px; font-weight: 600; }
   .gen { color: #e7b85a; font-size: 13px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
@@ -388,54 +454,165 @@
     try { agendaData = await B.agenda(); } catch (e) { agendaData = { erro: e.message }; }
     if (tab === "agenda") render();
   }
+  // calendário: Mês / 5 dias / Dia / Lista
+  let agView = null;          // definido no primeiro render (celular abre em Lista)
+  let agDate = new Date();
+  const HORA_PX = 80, H0 = 0, H1 = 24;
+  const dayKey = (d) => d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const startDay = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+  const hhmm = (d) => d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  function eventos() {
+    const d = agendaData || {};
+    const ev = [];
+    for (const x of d.agendadas || []) ev.push({ x, at: new Date(x.scheduled_at || x.updated_at || x.created_at), tipo: x.status === "agendado" ? "prog" : "pub-ing" });
+    for (const x of d.publicadas || []) if (x.published_at) ev.push({ x, at: new Date(x.published_at), tipo: "pub" });
+    for (const x of d.erros || []) ev.push({ x, at: new Date(x.scheduled_at || x.updated_at || x.created_at), tipo: "erro" });
+    return ev.sort((a, b) => a.at - b.at);
+  }
+  const BADGE = { prog: "Programado", "pub-ing": "Publicando", pub: "Publicado", erro: "Não publicou" };
+  const evTitle = (x) => x.title || (x.caption || "").split("\n")[0] || "Reel sem legenda";
+
   function renderAgenda() {
     const app = $("#app");
     app.className = "modal step-agenda";
+    if (!agView) agView = mobile() ? "lista" : "5dias";
     const d = agendaData;
-    const thumb = (x) => x.cover_url ? `<img src="${esc(x.cover_url)}" alt="" />` : x.video_url ? `<video src="${esc(x.video_url)}#t=${(x.thumb_offset || 100) / 1000}" muted playsinline preload="metadata"></video>` : `<span></span>`;
-    const dia = (iso) => new Date(iso).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" });
-    const hora = (iso) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-    const item = (x, quando, extra) => `<div class="ag-it">
-        <div class="ag-th">${thumb(x)}</div>
-        <div class="ag-tx"><b>${esc(x.title || (x.caption || "").split("\n")[0] || "Sem legenda")}</b><span class="muted">${quando}</span>${x.error_message ? `<span class="ag-err">${esc(x.error_message)}</span>` : ""}</div>
-        <div class="ag-ac">${extra}</div></div>`;
-    const abrir = (x) => MCP ? `<button class="link" data-abrir="${x.id}">Abrir</button>` : "";
-    let html = "";
-    if (!d) html = `<div class="center"><div class="spin"></div></div>`;
-    else if (d.erro) html = `<div class="center"><h2>Não carregou a agenda</h2><p class="muted">${esc(d.erro)}</p></div>`;
-    else {
-      const ag = d.agendadas || [];
-      let ultimoDia = "";
-      html += `<div class="ag-h">Programados <span class="muted">${ag.length}</span></div>`;
-      html += ag.length ? ag.map((x) => {
-        const quando = x.scheduled_at || x.created_at;
-        const cab = dia(quando) !== ultimoDia ? `<div class="ag-dia">${(ultimoDia = dia(quando))}</div>` : "";
-        const st = x.status === "agendado" ? hora(quando) + " · programado" : "publicando agora…";
-        return cab + item(x, st, abrir(x) + (x.status === "agendado" && (MCP || x.id === state?.postagem?.id) ? `<button class="link red" data-cancelar="${x.id}">Cancelar</button>` : ""));
-      }).join("") : `<p class="ag-vazio muted">Nenhum reel programado. Ligue "Programar conteúdo" na aba Postar ou peça ao Claude: "agenda esse vídeo para sexta às 19h".</p>`;
-      if (MCP && d.rascunhos?.length) html += `<div class="ag-h">Rascunhos</div>` + d.rascunhos.map((x) => item(x, x.status === "erro" ? "não publicou" : "rascunho", abrir(x))).join("");
-      if (d.publicadas?.length) html += `<div class="ag-h">Publicados</div>` + d.publicadas.map((x) => item(x, dia(x.published_at) + " · " + hora(x.published_at), x.permalink ? `<a class="link" href="${esc(x.permalink)}" target="_blank" rel="noopener noreferrer">Ver</a>` : "")).join("");
+    const evs = d && !d.erro ? eventos() : [];
+    let dias = [], titulo = "";
+    const mesFmt = (x) => x.toLocaleDateString("pt-BR", { month: "short", year: "numeric" });
+    if (agView === "5dias" || agView === "dia") {
+      const n = agView === "dia" ? 1 : 5;
+      dias = Array.from({ length: n }, (_, i) => addDays(startDay(agDate), i));
+      const a = dias[0], b = dias[n - 1];
+      titulo = n === 1 ? a.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "short", year: "numeric" })
+        : a.getMonth() === b.getMonth() ? `${a.getDate()} – ${b.getDate()} de ${mesFmt(b)}` : `${a.getDate()} de ${a.toLocaleDateString("pt-BR", { month: "short" })} – ${b.getDate()} de ${mesFmt(b)}`;
+    } else if (agView === "mes") {
+      titulo = agDate.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+    } else titulo = "Próximos e recentes";
+
+    const head = `<div class="cal-bar">
+        <div class="cal-nav"><button id="calPrev" aria-label="Anterior">${I.chevL.replace(/26/g, "18")}</button><button id="calNext" aria-label="Próximo">${I.chevR.replace('class="chev" ', "").replace(/18/g, "18").replace("var(--sub)", "currentColor")}</button></div>
+        <button class="cal-hoje" id="calHoje">Hoje</button>
+        <b class="cal-tit">${esc(titulo)}</b>
+        <div class="cal-views">${[["mes", "Mês"], ["5dias", "5 dias"], ["dia", "Dia"], ["lista", "Lista"]].map(([k, l]) => `<button data-v="${k}" class="${agView === k ? "on" : ""}">${l}</button>`).join("")}</div>
+      </div>`;
+
+    let corpo = "";
+    if (!d) corpo = `<div class="center"><div class="spin"></div></div>`;
+    else if (d.erro) corpo = `<div class="center"><h2>Não carregou a agenda</h2><p class="muted">${esc(d.erro)}</p></div>`;
+    else if (agView === "lista") corpo = listaHtml(evs);
+    else if (agView === "mes") corpo = mesHtml(evs);
+    else corpo = gradeHtml(dias, evs);
+
+    app.innerHTML = `${head}<div class="body cal-body">${corpo}</div><div class="err" id="msg"></div>`;
+    $("#calPrev").onclick = () => mover(-1);
+    $("#calNext").onclick = () => mover(1);
+    $("#calHoje").onclick = () => { agDate = new Date(); render(); };
+    app.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => { agView = b.dataset.v; render(); });
+    app.querySelectorAll("[data-ev]").forEach((b) => b.onclick = () => abrirEvento(b.dataset.ev));
+    app.querySelectorAll("[data-dia]").forEach((b) => b.onclick = (e) => { if (e.target.closest("[data-ev]")) return; agDate = new Date(+b.dataset.dia); agView = "dia"; render(); });
+    // rola até perto de agora (ou do primeiro evento)
+    const sc = $(".cal-scroll");
+    if (sc && !sc.dataset.rolou) { sc.scrollTop = Math.max(0, (new Date().getHours() - 2) * HORA_PX); sc.dataset.rolou = "1"; }
+  }
+
+  function mover(dir) {
+    if (agView === "mes") { agDate = new Date(agDate.getFullYear(), agDate.getMonth() + dir, 1); }
+    else agDate = addDays(agDate, dir * (agView === "dia" ? 1 : 5));
+    render();
+  }
+
+  function cardHtml(e, compacto) {
+    const x = e.x;
+    return `<button class="ev ev-${e.tipo}" data-ev="${x.id}|${e.tipo}">
+      <span class="ev-l1"><b>${hhmm(e.at)}</b><i class="bd">${BADGE[e.tipo]}</i>${compacto ? "" : `<span class="ev-t">${esc(evTitle(x))}</span>`}</span>
+      ${compacto ? `<span class="ev-t">${esc(evTitle(x))}</span>` : `<span class="ev-l2">@${esc(agendaData.conta || "")}${x.error_message ? " · " + esc(x.error_message) : ""}</span>`}
+    </button>`;
+  }
+
+  function gradeHtml(dias, evs) {
+    const hoje = dayKey(new Date());
+    const horas = Array.from({ length: H1 - H0 }, (_, i) => H0 + i);
+    const cols = dias.map((dia) => {
+      const doDia = evs.filter((e) => dayKey(e.at) === dayKey(dia));
+      const blocos = doDia.map((e) => {
+        const top = (e.at.getHours() + e.at.getMinutes() / 60 - H0) * HORA_PX;
+        return `<div class="ev-pos" style="top:${top}px">${cardHtml(e)}</div>`;
+      }).join("");
+      const agora = dayKey(dia) === hoje ? `<div class="now" style="top:${(new Date().getHours() + new Date().getMinutes() / 60 - H0) * HORA_PX}px"></div>` : "";
+      return `<div class="cal-col ${dayKey(dia) === hoje ? "hoje" : ""}">${horas.map(() => `<div class="cal-h"></div>`).join("")}${agora}${blocos}</div>`;
+    }).join("");
+    const cab = dias.map((dia) => `<div class="cal-dh ${dayKey(dia) === hoje ? "hoje" : ""}">${dia.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "")}. ${String(dia.getDate()).padStart(2, "0")}/${String(dia.getMonth() + 1).padStart(2, "0")}</div>`).join("");
+    return `<div class="cal-grid" style="--n:${dias.length}">
+      <div class="cal-head"><div class="cal-gut"></div>${cab}</div>
+      <div class="cal-scroll"><div class="cal-rows">
+        <div class="cal-gut">${horas.map((h) => `<div class="cal-h"><span>${String(h).padStart(2, "0")}:00</span></div>`).join("")}</div>
+        ${cols}
+      </div></div>
+    </div>`;
+  }
+
+  function mesHtml(evs) {
+    const ini = new Date(agDate.getFullYear(), agDate.getMonth(), 1);
+    const start = addDays(ini, -((ini.getDay() + 6) % 7)); // semana começa na segunda
+    const hoje = dayKey(new Date());
+    const cel = Array.from({ length: 42 }, (_, i) => {
+      const dia = addDays(start, i);
+      const doDia = evs.filter((e) => dayKey(e.at) === dayKey(dia));
+      return `<div class="mes-c ${dia.getMonth() !== ini.getMonth() ? "fora" : ""} ${dayKey(dia) === hoje ? "hoje" : ""}" data-dia="${dia.getTime()}">
+        <span class="mes-n">${dia.getDate()}</span>
+        ${doDia.slice(0, 3).map((e) => `<button class="mes-ev ev-${e.tipo}" data-ev="${e.x.id}|${e.tipo}"><b>${hhmm(e.at)}</b> ${esc(evTitle(e.x))}</button>`).join("")}
+        ${doDia.length > 3 ? `<span class="muted mes-mais">+${doDia.length - 3}</span>` : ""}
+      </div>`;
+    }).join("");
+    return `<div class="mes"><div class="mes-sem">${["seg", "ter", "qua", "qui", "sex", "sáb", "dom"].map((s) => `<span>${s}</span>`).join("")}</div><div class="mes-g">${cel}</div></div>`;
+  }
+
+  function listaHtml(evs) {
+    if (!evs.length) return `<div class="center"><h2>Nada na agenda</h2><p class="muted">Ligue "Programar conteúdo" na aba Postar${MCP ? ' ou peça ao Claude: "agenda esse vídeo para sexta às 19h"' : ""}.</p></div>`;
+    let ultimo = "";
+    const futuros = evs.filter((e) => e.tipo !== "pub").concat(evs.filter((e) => e.tipo === "pub").reverse());
+    return `<div class="scroll lista">${futuros.map((e) => {
+      const k = e.at.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" });
+      const cab = k !== ultimo ? `<div class="ag-dia">${(ultimo = k)}</div>` : "";
+      return cab + `<div class="lista-it">${cardHtml(e)}</div>`;
+    }).join("")}</div>`;
+  }
+
+  async function abrirEvento(ref) {
+    const [id, tipo] = ref.split("|");
+    const all = [...(agendaData.agendadas || []), ...(agendaData.publicadas || []), ...(agendaData.erros || [])];
+    const x = all.find((y) => y.id === id);
+    if (!x) return;
+    const quando = new Date(x.scheduled_at || x.published_at || x.created_at);
+    const btns = [];
+    if (MCP || x.id === state?.postagem?.id) btns.push(["abrir", tipo === "pub" ? "Ver detalhes" : "Abrir no Postar"]);
+    if (x.permalink) btns.push(["ig", "Ver no Instagram"]);
+    if (tipo === "prog" && (MCP || x.id === state?.postagem?.id)) btns.push(["cancelar", "Cancelar agendamento"]);
+    const v = await escolher(esc(evTitle(x)), `${BADGE[tipo]} · ${quando.toLocaleString("pt-BR", { dateStyle: "full", timeStyle: "short" })}${x.error_message ? "<br><span style='color:#ff8a93'>" + esc(x.error_message) + "</span>" : ""}`, btns);
+    if (v === "ig") openLink(x.permalink);
+    if (v === "abrir") {
+      postId = x.id; tab = "postar";
+      try { state = await B.ver(); programar = state.postagem.status === "agendado"; step = state.postagem.video_url ? "novo" : "editar"; render(); schedulePoll(); } catch (e) { setMsg(e.message); }
     }
-    app.innerHTML = `<div class="top"><span></span><h1>Agenda · @${esc(d?.conta || state?.conta || "")}</h1><div class="r"><button class="link" id="agRef">Atualizar</button></div></div>
-      <div class="body"><div class="scroll ag">${html}<div class="err" id="msg"></div></div></div>`;
-    $("#agRef").onclick = () => { agendaData = null; render(); carregarAgenda(); };
-    app.querySelectorAll("[data-abrir]").forEach((b) => b.onclick = async () => {
-      postId = b.dataset.abrir; tab = "postar";
-      try {
-        state = await B.ver(); programar = state.postagem.status === "agendado";
-        step = state.postagem.video_url ? "novo" : "editar"; render(); schedulePoll();
-      } catch (e) { setMsg(e.message); }
-    });
-    app.querySelectorAll("[data-cancelar]").forEach((b) => b.onclick = async () => {
-      if (!(await ask("Cancelar agendamento?", "O reel volta para rascunho e não será publicado.", "Cancelar agendamento"))) return;
+    if (v === "cancelar") {
       const antes = postId;
       try {
-        postId = b.dataset.cancelar;
-        await B.cancelar();
-        postId = antes;
-        if (state?.postagem?.id === b.dataset.cancelar) { state = await B.ver(); programar = false; }
+        postId = x.id; await B.cancelar(); postId = antes;
+        if (state?.postagem?.id === x.id) { state = await B.ver(); programar = false; }
         carregarAgenda();
       } catch (e) { postId = antes; setMsg(e.message); }
+    }
+  }
+
+  function escolher(title, text, btns) {
+    return new Promise((resolve) => {
+      const bg = document.createElement("div");
+      bg.className = "dlg-bg";
+      bg.innerHTML = `<div class="dlg"><h3>${title}</h3><p>${text}</p>${btns.map(([k, l]) => `<button class="${k === "cancelar" ? "danger" : "pri"}" data-v="${k}">${l}</button>`).join("")}<button data-v="">Fechar</button></div>`;
+      bg.onclick = (e) => { const b = e.target.closest("button"); if (b || e.target === bg) { bg.remove(); resolve(b?.dataset.v || ""); } };
+      document.body.appendChild(bg);
     });
   }
 
@@ -539,7 +716,7 @@
         <div class="side">
           <div class="scroll">
             ${statusBanner(p)}
-            ${MCP && pode() ? `<button class="genall" id="genAll" ${gerando.tudo ? "disabled" : ""}>${gerando.tudo ? '<i class="dotspin"></i> O Claude está preenchendo…' : "✦ Gerar tudo com Claude"}</button>` : ""}
+            ${pode() ? `<button class="genall" id="genAll" ${gerando.tudo ? "disabled" : ""}>${gerando.tudo ? '<i class="dotspin"></i> Escrevendo pela fala do vídeo…' : MCP ? "✦ Gerar tudo com Claude" : "✦ Gerar tudo com IA"}</button>` : ""}
             <div class="who"><span class="ava">${esc(state.conta[0]?.toUpperCase())}</span>${esc(state.conta)}</div>
             ${gen("legenda", "Legenda")}
             <div class="cap"><textarea id="caption" maxlength="2200" placeholder="Adicione uma legenda..." ${dis}>${esc(p.caption)}</textarea></div>
@@ -609,16 +786,28 @@
     titulo: "o TÍTULO interno (3 a 6 palavras sobre o assunto do vídeo)",
     tudo: "TODOS os textos: legenda, primeiro comentário, nome do áudio e título interno",
   };
+  const GEN_LABEL = MCP ? "✦ Gerar com Claude" : "✦ Gerar com IA";
   function gen(campo, label) {
-    if (!MCP || !pode()) return "";
+    if (!pode()) return "";
     const on = gerando[campo] || gerando.tudo;
-    return `<div class="genrow"><span>${label}</span><button class="gen" data-gen="${campo}" ${on ? "disabled" : ""}>${on ? '<i class="dotspin"></i> Gerando…' : "✦ Gerar com Claude"}</button></div>`;
+    return `<div class="genrow"><span>${label}</span><button class="gen" data-gen="${campo}" ${on ? "disabled" : ""}>${on ? '<i class="dotspin"></i> Gerando…' : GEN_LABEL}</button></div>`;
   }
   async function gerar(campo) {
     if (!(await save())) return;
     gerando[campo] = Date.now();
     keepScroll(render);
     const id = state.postagem.id;
+    if (!MCP) {
+      // fora do Claude: o servidor lê a fala do vídeo e escreve (a 1ª vez transcreve, ~1 min)
+      try {
+        const novo = await call("POST", api + "/gerar", { campo });
+        state = novo;
+        for (const k of ["caption", "first_comment", "audio_name", "title"]) delete dirty[k];
+        setSaved("Gerado e salvo");
+      } catch (e) { setMsg(e.message); }
+      gerando = {};
+      return keepScroll(render);
+    }
     const txt = `Postador: gere ${GEN[campo]} da postagem ${id}. Leia a fala do vídeo com transcricao_da_postagem (id ${id}), escreva e salve direto com atualizar_postagem. Não publique nem agende.`;
     try { await pedirAoClaude(txt); } catch (e) { delete gerando[campo]; keepScroll(render); return setMsg("Não consegui chamar o Claude: " + e.message); }
     vigiar();
@@ -667,7 +856,7 @@
         <div class="search">${multi ? I.search : ""}<input id="shIn" placeholder="${s.ph}" ${kind === "local" ? 'inputmode="numeric"' : ""} value="${multi ? "" : esc(p[s.field] || "")}" autocomplete="off" autocapitalize="off" /></div>
         ${multi ? '<div class="chips" id="chips"></div>' : ""}
         <p class="hint" style="padding:0 16px">${s.hint}</p>
-        ${kind === "audio" && MCP ? `<div style="padding:12px 16px"><button class="gen" id="genAudio">✦ Gerar com Claude</button></div>` : ""}
+        ${kind === "audio" ? `<div style="padding:12px 16px"><button class="gen" id="genAudio">${GEN_LABEL}</button></div>` : ""}
       </div>`;
     host.appendChild(div);
     let list = multi ? [...(p[s.field] || [])] : null;
