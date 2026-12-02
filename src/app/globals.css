@@ -65,13 +65,27 @@ body {
   height: 100%;
 }
 
+/*
+ * Fundo da página numa camada fixa atrás de tudo. Direto no body (que tem
+ * height: 100%) o degradê se repetia a cada altura de tela e aparecia em faixas
+ * nas páginas compridas.
+ */
 body {
-  background:
-    radial-gradient(1200px 600px at 10% -10%, rgba(212, 169, 79, 0.12), transparent 60%),
-    radial-gradient(1000px 500px at 110% 10%, rgba(212, 169, 79, 0.08), transparent 55%),
-    linear-gradient(180deg, #fbfaf7 0%, #f4f1ea 100%);
+  background: #f4f1ea;
   color: #21252b;
   min-height: 100vh;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(1100px 700px at 8% -12%, rgba(212, 169, 79, 0.16), transparent 60%),
+    radial-gradient(900px 600px at 108% 0%, rgba(212, 169, 79, 0.1), transparent 55%),
+    radial-gradient(900px 700px at 50% 115%, rgba(212, 169, 79, 0.07), transparent 60%),
+    linear-gradient(180deg, #fbfaf7 0%, #f2eee6 100%);
 }
 
 .glass {
@@ -156,11 +170,15 @@ body {
 /* ------------------------------------------------------------------ tema escuro */
 
 .dark body {
-  background:
-    radial-gradient(1200px 600px at 10% -10%, rgba(212, 169, 79, 0.1), transparent 60%),
-    radial-gradient(1000px 500px at 110% 10%, rgba(212, 169, 79, 0.06), transparent 55%),
-    linear-gradient(180deg, #111216 0%, #0b0c0f 100%);
+  background: #0b0c0f;
   color: #e6e8eb;
+}
+.dark body::before {
+  background:
+    radial-gradient(1100px 700px at 8% -12%, rgba(212, 169, 79, 0.11), transparent 60%),
+    radial-gradient(900px 600px at 108% 0%, rgba(212, 169, 79, 0.06), transparent 55%),
+    radial-gradient(900px 700px at 50% 115%, rgba(212, 169, 79, 0.05), transparent 60%),
+    linear-gradient(180deg, #111216 0%, #0b0c0f 100%);
 }
 .dark .glass {
   background: rgba(30, 32, 38, 0.62);
@@ -208,6 +226,81 @@ body {
 .dark .ring-amber-200 { --tw-ring-color: rgba(245, 158, 11, 0.35); }
 .dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.18); }
 .dark .text-emerald-700 { color: #6ee7b7; }
+
+/* ------------------------------------------------------------------ painel de métricas */
+/* cartão de vidro com cantos grandes (estilo Apple), brilho fino no topo */
+.painel-card {
+  border-radius: 28px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.66));
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(31, 38, 43, 0.04), 0 24px 48px -28px rgba(31, 38, 43, 0.28);
+}
+.dark .painel-card {
+  background: linear-gradient(180deg, rgba(27, 28, 34, 0.82), rgba(14, 15, 19, 0.86));
+  border-color: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 30px 60px -30px rgba(0, 0, 0, 0.85);
+}
+/* variação com o brilho dourado no canto (perfil e destaques) */
+.painel-ouro {
+  background:
+    radial-gradient(120% 160% at 0% 0%, rgba(212, 169, 79, 0.24), transparent 52%),
+    radial-gradient(80% 120% at 100% 100%, rgba(212, 169, 79, 0.1), transparent 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.68));
+}
+.dark .painel-ouro {
+  background:
+    radial-gradient(120% 160% at 0% 0%, rgba(212, 169, 79, 0.2), transparent 52%),
+    radial-gradient(80% 120% at 100% 100%, rgba(212, 169, 79, 0.07), transparent 60%),
+    linear-gradient(180deg, rgba(27, 28, 34, 0.84), rgba(14, 15, 19, 0.88));
+}
+/* quadradinho de número dentro do cartão */
+.painel-tile {
+  border-radius: 18px;
+  background: rgb(var(--ink-100) / 0.5);
+  border: 1px solid rgb(var(--ink-200) / 0.45);
+}
+.dark .painel-tile {
+  background: rgba(255, 255, 255, 0.025);
+  border-color: rgba(255, 255, 255, 0.05);
+}
+.icone-ouro {
+  background: linear-gradient(135deg, rgba(224, 192, 120, 0.32), rgba(199, 154, 60, 0.1));
+  color: rgb(var(--gold-600));
+  box-shadow: inset 0 0 0 1px rgba(212, 169, 79, 0.32);
+}
+.barra-ouro {
+  background: linear-gradient(90deg, #b8892f, #e3c47e);
+}
+.barra-ouro-v {
+  background: linear-gradient(180deg, #f0dcab, #c79a3c);
+  box-shadow: 0 8px 18px -6px rgba(199, 154, 60, 0.65);
+}
+/* palco escuro dos cards de post (igual aos Formatos do Studio, nos dois temas) */
+.palco {
+  background: radial-gradient(60% 55% at 42% 48%, rgba(212, 169, 79, 0.26), transparent 70%), linear-gradient(180deg, #18191e, #0c0d10);
+}
+.sem-scrollbar {
+  scrollbar-width: none;
+}
+.sem-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ mockups dos modelos de edição */
+/* cada cena aparece 1/N do ciclo (N = 3 ou 4 cenas), com fade curto */
+@keyframes mk-cena-3 { 0% { opacity: 0; transform: scale(1.06) translateY(3%); } 5% { opacity: 1; transform: scale(1) translateY(0); } 30% { opacity: 1; transform: scale(1.015); } 35% { opacity: 0; transform: scale(1.03); } 100% { opacity: 0; } }
+@keyframes mk-cena-4 { 0% { opacity: 0; transform: scale(1.06) translateY(3%); } 4% { opacity: 1; transform: scale(1) translateY(0); } 22% { opacity: 1; transform: scale(1.015); } 26% { opacity: 0; transform: scale(1.03); } 100% { opacity: 0; } }
+@keyframes mk-barra-3 { 0% { width: 0; } 33.3% { width: 100%; } 99% { width: 100%; } 100% { width: 0; } }
+@keyframes mk-barra-4 { 0% { width: 0; } 25% { width: 100%; } 99% { width: 100%; } 100% { width: 0; } }
+.mk-barra { width: 0; }
+.mk-cena { will-change: opacity, transform; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important; }
+@media (prefers-reduced-motion: reduce) {
+  .mk-cena { animation: none !important; }
+  .mk-cena:first-child { opacity: 1 !important; }
+  .mk-barra { animation: none !important; }
+}
 
 /* ------------------------------------------------------------------ só do Studio */
 /* (o resto deste arquivo é o mesmo do App do Aluno: app-alunos/src/app/globals.css) */

@@ -1,6 +1,6 @@
-import EditLibraryPage from "@/components/edit/EditLibraryPage";
+import MetricsDashboard from "@/components/MetricsDashboard";
 
-// Home = Biblioteca de Edição do Titã (formatos, regras e referências de edição).
+// Início = aba "Minhas métricas", igual ao App do Aluno (app-alunos).
 export default function HomePage() {
-  return <EditLibraryPage />;
+  return <MetricsDashboard />;
 }

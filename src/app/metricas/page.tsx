@@ -1,5 +1,6 @@
-import MetricsDashboard from "@/components/MetricsDashboard";
+import { redirect } from "next/navigation";
 
-export default function MetricasPage() {
-  return <MetricsDashboard />;
+// a aba Métricas virou o Início ("Minhas métricas"), igual ao App do Aluno
+export default function Page() {
+  redirect("/");
 }

@@ -7,8 +7,8 @@ import { LEGAL, LEGAL_LINKS } from "@/lib/legal";
 import { googleFontsHref } from "@/lib/video/fonts";
 
 export const metadata: Metadata = {
-  title: "Videoteca IG — Insights",
-  description: "Biblioteca de vídeos do Instagram, roteiros e análises de IA.",
+  title: "Ascensão Titã — Studio",
+  description: "Kairós, posts e métricas do Instagram do Titã.",
 };
 
 export default function RootLayout({

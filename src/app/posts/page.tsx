@@ -1,5 +1,6 @@
-import VideoLibrary from "@/components/VideoLibrary";
+import { redirect } from "next/navigation";
 
-export default function PostsPage() {
-  return <VideoLibrary />;
+// a aba Posts virou a Biblioteca, igual ao App do Aluno
+export default function Page() {
+  redirect("/biblioteca");
 }
