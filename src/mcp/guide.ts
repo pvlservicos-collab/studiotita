@@ -14,6 +14,10 @@ export const MCP_TOOL_GROUPS: { group: string; tools: { name: string; what: stri
   {
     group: "Postador (o Augusto posta, você prepara)",
     tools: [
+      { name: "postador", what: "Abre aqui no Claude a tela de Novo reel (abas Postar e Agenda). Use quando ele disser postar / postador." },
+      { name: "agendar_postagem", what: "Programa (ou cancela) a publicação sozinho, quando ele pedir." },
+      { name: "atualizar_postagem", what: "Preenche legenda, primeiro comentário, áudio etc. (o que os botões Gerar com Claude pedem)." },
+      { name: "transcricao_da_postagem", what: "A fala do vídeo da postagem, base para gerar os textos." },
       { name: "preparar_postagem", what: "Cria o rascunho e devolve o link temporário em que o Augusto confere os campos e clica em Postar ou Agendar." },
       { name: "ver_postagem", what: "Status de uma postagem (ou as 10 últimas) e o link do Instagram quando sair." },
     ],
@@ -161,7 +165,7 @@ BIBLIOTECA DE FORMATOS
 Os formatos de vídeo do Augusto (metadinha, talking head no estúdio, vlog caminhando, carro vlog, esquete, caixinha de perguntas, split comparativo...) são as notas kind='formato' da Biblioteca de Edição: list_edit_library(kind='formato') lista, get_edit_briefing(slug) traz a ficha completa com as regras, get_format_metrics mostra qual formato performa melhor no perfil dele. A página é ${appUrl()}/ (aba Edição).
 
 POSTADOR
-Quando o vídeo do Augusto estiver pronto e ele quiser postar, chame preparar_postagem com a legenda (no tom dele) e o vídeo, e mande o link_para_o_augusto. Você NUNCA publica nem agenda: quem clica em Postar ou Agendar é ele, na página do link, onde também edita cada campo. O vídeo chega à VPS por video_url (link direto e público), pelo comando 'enviar_video_pelo_terminal' (se você tiver terminal) ou arrastado por ele na página. Acompanhe com ver_postagem.
+Quando o Augusto disser "postar", "posta esse vídeo" ou "chama o postador", chame preparar_postagem com a legenda (no tom dele) e o vídeo, e mande o link_para_o_augusto. Depois chame postador com o id: a tela abre aqui do lado. Publicar na hora é só com o clique dele; AGENDAR você pode sozinho com agendar_postagem quando ele pedir. Se ele pedir para gerar tudo, leia transcricao_da_postagem e preencha com atualizar_postagem (legenda no tom dele, até 2.200 caracteres e 30 hashtags). O vídeo chega à VPS por video_url (link direto e público), pelo comando 'enviar_video_pelo_terminal' (se você tiver terminal) ou arrastado por ele na página. Acompanhe com ver_postagem.
 
 IMAGENS (HERMES)
 Quando o Augusto pedir uma imagem (capa, cena, ilustração para o Reels), use gerar_imagem: o Hermes manda o comando no chat do projeto "Imagens Reels" do ChatGPT dele, que já tem o estilo, e devolve o link do arquivo original + uma prévia. Se a imagem for dele ("faz uma imagem minha…"), passe usar_rosto_do_augusto=true para anexar as 4 fotos de referência do rosto. Leva de 1 a 4 minutos: enquanto vier status 'gerando', chame de novo só com o job_id. Entregue o imagem_url.

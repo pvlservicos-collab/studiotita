@@ -2,117 +2,251 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow" />
 <meta name="referrer" content="no-referrer" />
-<title>Postar no Instagram</title>
+<meta name="theme-color" content="#0c1014" />
+<title>Postador · Novo reel</title>
 <link rel="icon" href="/icon.png" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
+  /* Tela de post no molde do Instagram (web: modal "Editar" → "Novo reel"; celular: "Novo post" + "Mais opções").
+     Só entra o que a API de Reels da Meta aceita. */
   :root {
-    --bg: #0b0a08;
-    --panel: #14120e;
-    --panel-2: #1b1813;
-    --line: rgba(212, 175, 55, 0.18);
-    --line-strong: rgba(212, 175, 55, 0.45);
-    --gold: #d4af37;
-    --gold-2: #f1d98a;
-    --gold-deep: #9c7a1c;
-    --text: #ece6d6;
-    --muted: #9a917c;
-    --faint: #6b6453;
-    --ok: #7fc99a;
-    --bad: #e58a7a;
-    --radius: 18px;
+    --bg: #0c1014; --modal: #212328; --modal-2: #2b2e34; --sheet: #0c1014;
+    --text: #f5f5f5; --sub: #a8a8a8; --faint: #737373; --line: #363a41; --line-m: #262a2f;
+    --blue: #4a5df9; --blue-link: #8c9bff; --red: #ed4956; --green: #58c322;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; font-size: 14px; }
-  body {
-    min-height: 100vh;
-    background:
-      radial-gradient(900px 500px at 85% -10%, rgba(212, 175, 55, 0.10), transparent 60%),
-      radial-gradient(700px 420px at -10% 110%, rgba(212, 175, 55, 0.07), transparent 60%),
-      var(--bg);
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body { background: #000; color: var(--text); font: 14px/18px var(--font); }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  button:disabled { cursor: default; opacity: .4; }
+  input, textarea { font: inherit; color: var(--text); background: transparent; border: 0; outline: 0; }
+  svg { display: block; flex: none; }
+  .link { color: var(--blue-link); font-weight: 600; }
+  .link:hover:not(:disabled) { color: #fff; }
+  .muted { color: var(--sub); }
+
+  /* ------------------------------------------------ moldura */
+  .stage { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .modal { position: relative; width: min(1040px, 100%); height: min(720px, 100%); background: var(--modal); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+  .top { height: 43px; flex: none; display: grid; grid-template-columns: 80px 1fr 110px; align-items: center; border-bottom: 1px solid var(--line); }
+  .top h1 { margin: 0; font-size: 16px; font-weight: 600; text-align: center; }
+  .top .l { padding-left: 14px; }
+  .top .r { text-align: right; padding-right: 16px; }
+  .body { flex: 1; min-height: 0; display: flex; }
+  .media { flex: 1 1 auto; min-width: 0; background: #000; position: relative; display: flex; align-items: center; justify-content: center; }
+  .media video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+  .side { width: 340px; flex: none; position: relative; border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  .scroll { flex: 1; overflow-y: auto; min-height: 0; }
+  .scroll::-webkit-scrollbar { width: 8px; } .scroll::-webkit-scrollbar-thumb { background: #555; border-radius: 8px; }
+
+  .play { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  .play svg { opacity: .9; filter: drop-shadow(0 0 8px rgba(0,0,0,.4)); }
+  .tagpill { position: absolute; left: 16px; bottom: 16px; display: flex; gap: 8px; align-items: center; background: rgba(0,0,0,.75); border-radius: 8px; padding: 8px 12px; font-weight: 600; font-size: 14px; }
+
+  /* soltar o vídeo (a tela "Criar novo post") */
+  .drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; width: 100%; height: 100%; background: var(--modal); padding: 24px; }
+  .drop.over { background: #2c3037; }
+  .drop h2 { margin: 0; font-size: 20px; font-weight: 400; line-height: 25px; }
+  .btnblue { background: var(--blue); color: #fff; font-weight: 600; border-radius: 8px; padding: 7px 16px; }
+  .btnblue:hover:not(:disabled) { background: #3b4be0; }
+  .bar { width: 240px; height: 4px; border-radius: 4px; background: #3a3d43; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--blue); transition: width .2s; }
+
+  /* passo Editar: capa */
+  .sec { padding: 18px 16px 4px; }
+  .sec-h { display: flex; justify-content: space-between; align-items: center; font-size: 16px; font-weight: 600; margin-bottom: 14px; }
+  .sec-h .link { font-size: 14px; }
+  .strip { display: flex; height: 104px; border-radius: 6px; overflow: hidden; background: #000; position: relative; }
+  .strip .fr { flex: 1; min-width: 0; position: relative; cursor: pointer; }
+  .strip .fr canvas, .strip .fr img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .strip .fr.on { flex: 1.25; outline: 2px solid #fff; outline-offset: -2px; border-radius: 6px; z-index: 1; }
+  .strip .fr.on::after { content: ""; position: absolute; inset: 0; border: 2px solid #000; border-radius: 6px; }
+  .note { font-size: 12px; line-height: 16px; color: var(--sub); margin-top: 10px; }
+  .scrub { width: 100%; margin: 12px 0 0; accent-color: #fff; }
+  .ticks { display: flex; justify-content: space-between; color: var(--sub); font-size: 12px; margin-top: 4px; }
+
+  /* passo Novo reel: legenda e linhas */
+  .who { display: flex; align-items: center; gap: 12px; padding: 18px 16px 10px; font-weight: 600; }
+  .ava { width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #3a4a60, #1d2633); display: flex; align-items: center; justify-content: center; font-size: 12px; overflow: hidden; }
+  .ava img { width: 100%; height: 100%; object-fit: cover; }
+  .cap { padding: 0 16px; }
+  .cap textarea { width: 100%; min-height: 168px; resize: none; font-size: 16px; line-height: 22px; }
+  .cap textarea::placeholder { color: var(--faint); }
+  .capfoot { display: flex; justify-content: space-between; align-items: center; padding: 4px 16px 12px; color: var(--faint); font-size: 12px; border-bottom: 1px solid var(--line); }
+  .capfoot .over { color: var(--red); }
+  .row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 16px; text-align: left; font-size: 16px; line-height: 20px; color: var(--sub); }
+  .row .lbl { flex: 1; min-width: 0; }
+  .row .val { color: var(--sub); font-size: 14px; max-width: 46%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row.set .lbl, .row.dark .lbl { color: var(--text); }
+  .row .icl { display: none; }
+  .row .chev { display: none; }
+  .tg { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px 4px; font-size: 16px; }
+  .tg + .hint { padding: 0 16px 12px; }
+  .hint { font-size: 12px; line-height: 16px; color: var(--sub); }
+  .hint .link { font-weight: 400; }
+  .sw { position: relative; width: 44px; height: 26px; flex: none; }
+  .sw input { opacity: 0; position: absolute; inset: 0; margin: 0; cursor: pointer; z-index: 1; }
+  .sw i { position: absolute; inset: 0; border-radius: 26px; background: #363a41; transition: background .2s; }
+  .sw i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .sw input:checked + i { background: var(--text); }
+  .sw input:checked + i::after { transform: translateX(18px); background: #000; }
+  .sw input:disabled { cursor: default; } .sw input:disabled + i { opacity: .4; }
+  .when { margin: 4px 16px 14px; display: block; width: calc(100% - 32px); background: var(--modal-2); border-radius: 8px; padding: 10px 12px; color-scheme: dark; }
+  .exp { border-top: 1px solid var(--line); }
+  .exp > .eh { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 16px; font-size: 16px; font-weight: 600; }
+  .exp > .eh svg { transition: transform .2s; transform: rotate(180deg); }
+  .exp.open > .eh svg { transform: none; }
+  .exp > .eb { display: none; padding-bottom: 10px; }
+  .exp.open > .eb { display: block; }
+  .exp .eb-top { display: none; }
+  .closed-note { padding: 0 16px 16px; }
+  .exp.open + .closed-note, .exp.open .closed-note { display: none; }
+  .field { margin: 0 16px 14px; }
+  .field label { display: block; font-size: 12px; color: var(--sub); margin-bottom: 6px; }
+  .field input, .field textarea { width: 100%; background: var(--modal-2); border-radius: 8px; padding: 10px 12px; }
+  .field textarea { min-height: 70px; resize: vertical; }
+  .opts { display: flex; flex-direction: column; margin: 0 16px 12px; border-radius: 8px; overflow: hidden; background: var(--modal-2); }
+  .opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; text-align: left; }
+  .opt + .opt { border-top: 1px solid var(--line); }
+  .opt .rd { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--sub); flex: none; margin-top: 1px; }
+  .opt.on .rd { border: 5px solid var(--text); }
+  .opt small { display: block; color: var(--sub); font-size: 12px; line-height: 15px; margin-top: 2px; }
+
+  /* painel por cima (colaboradores, marcar, localização, áudio) */
+  .sheet { position: absolute; inset: 0; background: var(--modal); z-index: 5; display: flex; flex-direction: column; }
+  .sheet .sh { height: 50px; display: grid; grid-template-columns: 48px 1fr 70px; align-items: center; border-bottom: 1px solid var(--line); }
+  .sheet .sh b { text-align: center; font-size: 16px; }
+  .sheet .sh .back { padding-left: 12px; }
+  .sheet .sh .ok { text-align: right; padding-right: 16px; }
+  .sheet .sb { flex: 1; overflow-y: auto; padding-top: 14px; }
+  .search { display: flex; align-items: center; gap: 8px; margin: 0 16px 10px; background: var(--modal-2); border-radius: 8px; padding: 9px 12px; }
+  .search input { flex: 1; min-width: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 10px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; background: var(--modal-2); border-radius: 99px; padding: 6px 10px 6px 12px; font-weight: 600; }
+  .chip button { color: var(--sub); }
+
+  /* status / avisos */
+  .banner { margin: 12px 16px 0; padding: 10px 12px; border-radius: 8px; background: var(--modal-2); font-size: 13px; line-height: 17px; display: flex; gap: 10px; align-items: flex-start; }
+  .banner.bad { background: rgba(237,73,86,.14); color: #ffb3b9; }
+  .banner.ok { background: rgba(88,195,34,.12); }
+  .banner .grow { flex: 1; }
+  .err { color: #ff8a93; font-size: 13px; padding: 8px 16px 0; min-height: 0; }
+  .err:empty { display: none; }
+  .saved { position: absolute; right: 16px; bottom: 10px; font-size: 11px; color: var(--faint); pointer-events: none; }
+
+  .center { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center; text-align: center; padding: 30px; }
+  .center h2 { margin: 0; font-size: 20px; font-weight: 400; }
+  .spin { width: 64px; height: 64px; border-radius: 50%; padding: 3px; background: conic-gradient(#f9ce34, #ee2a7b, #6228d7, #f9ce34); animation: rot 1s linear infinite; -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); }
+  @keyframes rot { to { transform: rotate(360deg); } }
+  .done-ring { width: 96px; height: 96px; border-radius: 50%; background: conic-gradient(#f9ce34, #ee2a7b, #6228d7, #f9ce34); display: flex; align-items: center; justify-content: center; }
+  .done-ring span { width: 90px; height: 90px; border-radius: 50%; background: var(--modal); display: flex; align-items: center; justify-content: center; }
+
+  /* confirmação no estilo do app */
+  .dlg-bg { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 20px; }
+  .dlg { width: 400px; max-width: 100%; background: var(--modal); border-radius: 12px; text-align: center; overflow: hidden; }
+  .dlg h3 { margin: 28px 24px 4px; font-size: 20px; font-weight: 400; line-height: 25px; }
+  .dlg p { margin: 0 24px 24px; color: var(--sub); }
+  .dlg button { display: block; width: 100%; min-height: 48px; border-top: 1px solid var(--line); font-size: 14px; }
+  .dlg .pri { color: var(--blue-link); font-weight: 700; }
+
+  /* abas Postar / Agenda */
+  .tabs { display: flex; flex: none; border-bottom: 1px solid var(--line); }
+  .tabs button { flex: 1; padding: 11px 0 10px; font-weight: 600; color: var(--sub); border-bottom: 1px solid transparent; margin-bottom: -1px; }
+  .tabs button.on { color: var(--text); border-bottom-color: var(--text); }
+  .tabs .fs { flex: none; width: 44px; font-size: 16px; }
+  .ag { padding-bottom: 24px; }
+  .ag-h { padding: 18px 16px 8px; font-size: 16px; font-weight: 600; display: flex; gap: 8px; }
+  .ag-dia { padding: 10px 16px 4px; color: var(--sub); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+  .ag-it { display: flex; gap: 12px; align-items: center; padding: 8px 16px; }
+  .ag-th { width: 44px; height: 78px; border-radius: 6px; overflow: hidden; background: #000; flex: none; }
+  .ag-th img, .ag-th video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ag-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .ag-tx b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ag-err { color: #ff8a93; font-size: 12px; }
+  .ag-ac { display: flex; gap: 14px; flex: none; }
+  .ag-vazio { padding: 6px 16px; line-height: 19px; }
+  .link.red { color: var(--red); }
+  /* Gerar com Claude */
+  .genrow { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px 2px; color: var(--sub); font-size: 12px; font-weight: 600; }
+  .gen { color: #e7b85a; font-size: 13px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
+  .gen:hover:not(:disabled) { color: #ffd27a; }
+  .genall { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 14px 16px 0; width: calc(100% - 32px); padding: 9px; border-radius: 8px; border: 1px solid rgba(231,184,90,.45); color: #e7b85a; font-weight: 600; }
+  .genall:hover:not(:disabled) { background: rgba(231,184,90,.08); }
+  .dotspin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: rot .7s linear infinite; display: inline-block; }
+  /* dentro do Claude: altura própria na conversa; tela cheia quando abre do lado */
+  body.mcp { background: transparent; }
+  body.mcp .stage { position: relative; inset: auto; height: 720px; padding: 0; background: transparent; }
+  body.mcp .modal { width: 100%; height: 100%; }
+  body.mcp.full .stage { height: 100vh; }
+  body.mcp.full .modal { border-radius: 0; }
+
+  /* ------------------------------------------------ celular (Novo post / Mais opções) */
+  .mbtn { display: none; }
+  @media (max-width: 760px) {
+    body { background: var(--bg); }
+    .stage { padding: 0; background: var(--bg); align-items: stretch; }
+    .modal { width: 100%; height: 100%; border-radius: 0; background: var(--bg); }
+    .top { height: 56px; grid-template-columns: 56px 1fr 96px; border-bottom: 0; }
+    .top h1 { font-size: 18px; font-weight: 700; }
+    .top .l { padding-left: 10px; }
+    .body { flex-direction: column; }
+    .side { width: 100%; border-left: 0; flex: 1; }
+    .sheet, .dlg { background: var(--bg); }
+    .sheet { position: fixed; z-index: 30; }
+    .sheet .sh { height: 56px; border-bottom: 0; }
+    .sheet .sh b { font-size: 18px; }
+    .field input, .field textarea, .search, .opts, .when, .banner { background: #1c2026; }
+    /* passo 1: vídeo em cima, capa embaixo */
+    .step-editar .media { flex: 1 1 55%; }
+    .step-editar .side { flex: 0 0 auto; }
+    /* passo 2: miniatura em cima da legenda, como no app */
+    .step-novo .media { flex: 0 0 auto; height: 180px; background: var(--bg); padding: 0 0 6px; }
+    .step-novo .media video { width: auto; height: 100%; max-width: 100%; border-radius: 0 0 12px 12px; object-fit: cover; aspect-ratio: 9/16; }
+    .step-novo .media .play, .step-novo .tagpill { display: none; }
+    .who { display: none; }
+    .cap { padding-top: 8px; }
+    .cap textarea { min-height: 110px; font-size: 17px; }
+    .capfoot { border-bottom: 0; padding-bottom: 8px; }
+    .row { padding: 15px 18px; gap: 18px; font-size: 17px; color: var(--text); }
+    .row .lbl { color: var(--text); }
+    .row .icl, .row .chev { display: block; }
+    .row .icr { display: none; }
+    .row .val { font-size: 16px; }
+    .sepm { height: 8px; background: #1c2026; }
+    .tg { padding: 14px 18px 4px; font-size: 17px; }
+    .tg.wic { justify-content: flex-start; gap: 18px; }
+    .tg.wic .t { flex: 1; }
+    .tg + .hint { padding: 0 18px 14px 60px; font-size: 14px; line-height: 19px; }
+    .tg.noic + .hint { padding-left: 18px; }
+    /* "Configurações avançadas" vira a página "Mais opções" */
+    .exp { border-top: 0; }
+    .exp.adv > .eh { font-weight: 400; font-size: 17px; justify-content: flex-start; gap: 18px; padding: 15px 18px; }
+    .exp.adv > .eh .t { flex: 1; text-align: left; }
+    .exp.adv > .eh svg.ar { transform: rotate(90deg); }
+    .exp.adv.open > .eb { position: fixed; inset: 0; z-index: 30; background: var(--bg); overflow-y: auto; padding-bottom: 40px; }
+    .exp.adv .eb-top { display: grid; grid-template-columns: 56px 1fr 56px; height: 56px; align-items: center; position: sticky; top: 0; background: var(--bg); z-index: 1; }
+    .exp.adv .eb-top b { text-align: center; font-size: 18px; }
+    .exp.adv .eb-top button { padding-left: 10px; }
+    .grp { color: var(--sub); font-weight: 600; font-size: 15px; padding: 18px 18px 6px; border-top: 8px solid #1c2026; }
+    .grp.first { border-top: 0; }
+    .desk { display: none !important; }
+    .mbtn { display: block; flex: none; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); }
+    .mbtn .btnblue { width: 100%; padding: 15px; border-radius: 12px; font-size: 17px; }
+    .top .r .link { display: none; }
+    .step-editar .top .r .link { display: inline; }
+    .saved { bottom: auto; top: 62px; }
   }
-  a { color: var(--gold-2); }
-  .wrap { max-width: 1240px; margin: 0 auto; padding: 28px 16px 60px; }
-  header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
-  .eyebrow { font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
-  h1 { font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: 34px; margin: 4px 0 0; letter-spacing: 0.01em; }
-  h1 em { font-style: normal; background: linear-gradient(180deg, var(--gold-2), var(--gold) 60%, var(--gold-deep)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .sub { color: var(--muted); font-size: 12px; }
-  .grid { display: grid; grid-template-columns: minmax(280px, 420px) 1fr; gap: 22px; align-items: start; }
-  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
-  .panel { background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(241, 217, 138, 0.06); }
-  .left { padding: 16px; position: sticky; top: 16px; }
-  @media (max-width: 900px) { .left { position: static; } }
-  .phone { aspect-ratio: 9 / 16; width: 100%; border-radius: 22px; overflow: hidden; background: #050504; border: 1px solid var(--line-strong); position: relative; display: flex; align-items: center; justify-content: center; }
-  .phone video { width: 100%; height: 100%; object-fit: cover; background: #000; }
-  .drop { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 24px; cursor: pointer; color: var(--muted); border: 1px dashed transparent; border-radius: 22px; transition: 0.2s; }
-  .drop:hover, .drop.over { border-color: var(--gold); color: var(--text); background: rgba(212, 175, 55, 0.05); }
-  .drop .big { font-family: "Cormorant Garamond", serif; font-size: 26px; color: var(--gold-2); }
-  .bar { height: 4px; border-radius: 4px; background: rgba(212, 175, 55, 0.12); overflow: hidden; width: 80%; }
-  .bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--gold-deep), var(--gold-2)); transition: width 0.2s; }
-  .bar.ind > i { width: 35%; animation: ind 1.2s infinite ease-in-out; }
-  @keyframes ind { 0% { margin-left: -35%; } 100% { margin-left: 100%; } }
-  .vidtools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; justify-content: space-between; }
-  .right { padding: 22px; }
-  .section { padding: 16px 0; border-bottom: 1px solid var(--line); }
-  .section:last-of-type { border-bottom: 0; }
-  .section h3 { margin: 0 0 4px; font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
-  .hint { color: var(--faint); font-size: 12px; margin: 2px 0 10px; line-height: 1.45; }
-  label.f { display: block; margin-top: 12px; font-size: 12px; color: var(--muted); font-weight: 500; }
-  input[type="text"], input[type="datetime-local"], textarea, select {
-    width: 100%; margin-top: 6px; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--line); background: #0e0d0a; color: var(--text);
-    font: inherit; outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+  @media (min-width: 761px) {
+    .mob { display: none !important; }
+    .grp { display: none; }
   }
-  textarea { min-height: 170px; resize: vertical; line-height: 1.5; }
-  input:focus, textarea:focus, select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.14); }
-  input:disabled, textarea:disabled, select:disabled { opacity: 0.6; }
-  .counters { display: flex; gap: 14px; justify-content: flex-end; font-size: 11px; color: var(--faint); margin-top: 6px; }
-  .counters .over { color: var(--bad); }
-  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
-  .toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #0e0d0a; }
-  .toggle b { display: block; font-weight: 600; font-size: 13px; }
-  .toggle span { color: var(--faint); font-size: 12px; }
-  .switch { position: relative; width: 44px; height: 24px; flex: none; }
-  .switch input { opacity: 0; width: 0; height: 0; }
-  .switch i { position: absolute; inset: 0; border-radius: 99px; background: #2a261d; border: 1px solid var(--line); transition: 0.2s; cursor: pointer; }
-  .switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: 0.2s; }
-  .switch input:checked + i { background: linear-gradient(180deg, var(--gold), var(--gold-deep)); border-color: var(--gold); }
-  .switch input:checked + i::after { left: 23px; background: #1a160c; }
-  .seg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .seg button { flex: 1 1 auto; }
-  .btn { border: 1px solid var(--line-strong); background: transparent; color: var(--text); padding: 10px 16px; border-radius: 99px; font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; transition: 0.15s; }
-  .btn:hover:not(:disabled) { border-color: var(--gold); color: var(--gold-2); }
-  .btn.sm { padding: 7px 12px; font-size: 12px; }
-  .btn.on { border-color: var(--gold); color: #1a160c; background: linear-gradient(180deg, var(--gold-2), var(--gold)); }
-  .btn.gold { border: 0; color: #1a160c; background: linear-gradient(180deg, var(--gold-2), var(--gold) 55%, var(--gold-deep)); box-shadow: 0 8px 30px rgba(212, 175, 55, 0.25); }
-  .btn.gold:hover:not(:disabled) { filter: brightness(1.06); color: #1a160c; }
-  .btn:disabled { opacity: 0.45; cursor: default; }
-  .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; justify-content: space-between; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line-strong); }
-  .actions .sched { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
-  .actions .sched input { width: 220px; margin-top: 0; }
-  .status { margin-bottom: 16px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: #0e0d0a; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-  .status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; margin-right: 8px; }
-  .status.ok { border-color: rgba(127, 201, 154, 0.4); } .status.ok .dot { background: var(--ok); }
-  .status.bad { border-color: rgba(229, 138, 122, 0.45); color: #f3c4ba; } .status.bad .dot { background: var(--bad); }
-  .status.wait .dot { background: var(--gold); box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.18); }
-  .saved { font-size: 11px; color: var(--faint); }
-  .msg { min-height: 18px; font-size: 12px; color: var(--bad); margin-top: 8px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .chip { border: 1px solid var(--line-strong); border-radius: 99px; padding: 4px 10px; font-size: 12px; color: var(--gold-2); }
-  .cover-prev { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
-  .cover-prev img { width: 54px; height: 96px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line-strong); }
-  .center { display: flex; min-height: 60vh; align-items: center; justify-content: center; text-align: center; color: var(--muted); }
-  footer { margin-top: 26px; text-align: center; color: var(--faint); font-size: 11px; }
 </style>
 </head>
 <body>
-<div class="wrap" id="app"><div class="center">Carregando a postagem…</div></div>
+<div class="stage"><div class="modal" id="app"><div class="center"><div class="spin"></div></div></div></div>
 
 <script>
 (() => {
@@ -122,12 +256,88 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmt = (d) => d ? new Date(d).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "";
   const EDITAVEL = ["rascunho", "agendado", "erro"];
+  const mobile = () => matchMedia("(max-width: 760px)").matches;
+
+  // Dentro do Claude (MCP App) a tela fala com o conector por postMessage; no link /postar/<token>, por fetch.
+  const MCP = window.parent !== window && !/^\/postar\//.test(location.pathname);
+  let postId = null;
+  let rpcSeq = 0;
+  const pend = new Map();
+  function rpc(method, params) {
+    const id = ++rpcSeq;
+    window.parent.postMessage({ jsonrpc: "2.0", id, method, params }, "*");
+    return new Promise((res, rej) => pend.set(id, { res, rej }));
+  }
+  const notify = (method, params) => window.parent.postMessage({ jsonrpc: "2.0", method, params }, "*");
+  function fromResult(r) {
+    const txt = r?.content?.find?.((c) => c.type === "text")?.text;
+    if (r?.isError) throw new Error(txt || "Erro no conector.");
+    if (r?.structuredContent) return r.structuredContent;
+    try { return JSON.parse(txt); } catch { return {}; }
+  }
+  async function app(acao, extra = {}) {
+    const d = fromResult(await rpc("tools/call", { name: "postador_app", arguments: { acao, id: postId, ...extra } }));
+    if (d.postagem) postId = d.postagem.id;
+    return d;
+  }
+  const B = MCP ? {
+    ver: () => app("ver"),
+    salvar: (campos) => app("salvar", { campos }),
+    publicar: (quando) => app("publicar", { quando }),
+    cancelar: () => app("cancelar"),
+    agenda: () => app("agenda"),
+  } : {
+    ver: () => call("GET", api),
+    salvar: (b) => call("PATCH", api, b),
+    publicar: (quando) => call("POST", api + "/publicar", quando ? { quando } : {}),
+    cancelar: () => call("DELETE", api + "/publicar"),
+    agenda: () => call("GET", api + "/agenda"),
+  };
+  function openLink(url) {
+    if (MCP) rpc("ui/open-link", { url }).catch(() => window.open(url, "_blank"));
+    else window.open(url, "_blank", "noopener");
+  }
+  function pedirAoClaude(text) {
+    return rpc("ui/message", { role: "user", content: [{ type: "text", text }] });
+  }
 
   let state = null;      // { postagem, upload, conta }
   let dirty = {};        // campos alterados ainda não salvos
-  let saveTimer = null;
-  let pollTimer = null;
+  let saveTimer = null, pollTimer = null;
   let uploading = false;
+  let step = "editar";   // editar → novo
+  let programar = false; // chave "Programar conteúdo"
+  let openExp = {};      // expansores abertos
+  let sheet = null;      // painel por cima aberto
+  let tab = "postar";    // postar | agenda
+  let agendaData = null;
+  let gerando = {};      // campos que o Claude está escrevendo
+
+  // ------------------------------------------------ ícones (traço simples)
+  const I = {
+    back: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12H3M10 5l-7 7 7 7"/></svg>',
+    chevL: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l-8 8 8 8"/></svg>',
+    chevR: '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4l8 8-8 8"/></svg>',
+    up: '<svg class="ar" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"/></svg>',
+    play: '<svg width="76" height="76" viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.4-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>',
+    pin: (s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg>`,
+    collab: (s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="11" cy="10" r="3"/><path d="M6 18c1-2.6 2.8-3.8 5-3.8s4 1.2 5 3.8M18 5.5v4M16 7.5h4"/></svg>`,
+    tag: (s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3h-2l-1.5-2h-5z"/><circle cx="12" cy="11" r="3.2"/><path d="M6.5 20c1.1-2.6 3-3.8 5.5-3.8s4.4 1.2 5.5 3.8"/></svg>`,
+    person: '<svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="7.5" r="4.5"/><path d="M3 21c1.2-4.6 4.6-7 9-7s7.8 2.4 9 7z"/></svg>',
+    music: (s = 26) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path d="M9 9l11-2"/></svg>`,
+    emoji: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M8 14.5c1 1.4 2.3 2 4 2s3-.6 4-2"/><circle cx="9" cy="9.8" r=".6" fill="currentColor"/><circle cx="15" cy="9.8" r=".6" fill="currentColor"/></svg>',
+    eye: (s = 26) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13c2.2-4.4 5.6-6.6 10-6.6S19.8 8.6 22 13"/><circle cx="12" cy="13" r="3.5" fill="currentColor"/></svg>`,
+    dots: '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>',
+    clock: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3.5 2"/></svg>',
+    nocom: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.7 16.5A9.5 9.5 0 0 0 7.5 3.6M4.6 6.4A9.5 9.5 0 0 0 4 17l-1.3 4.3 4.4-1.2a9.5 9.5 0 0 0 10.6-.5M3 3l18 18"/></svg>',
+    comment: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20.7 16.5A9.5 9.5 0 1 0 17 20l4.3 1.3z"/></svg>',
+    feed: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 9h18M9 3v6M15 3v6"/></svg>',
+    test: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5.5 9.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7.5 15h9"/></svg>',
+    search: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg>',
+    x: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>',
+    media: '<svg width="96" height="77" viewBox="0 0 97.6 77.3" fill="currentColor"><path d="M16.3 24h.3c2.8-.2 4.9-2.6 4.8-5.4-.2-2.8-2.6-4.9-5.4-4.8s-4.9 2.6-4.8 5.4c.1 2.7 2.4 4.8 5.1 4.8zm-2.4-7.2c.5-.6 1.3-1 2.1-1h.2c1.7 0 3.1 1.4 3.1 3.1 0 1.7-1.4 3.1-3.1 3.1-1.7 0-3.1-1.4-3.1-3.1 0-.8.3-1.5.8-2.1z"/><path d="M84.7 18.4 58 16.9l-.2-3c-.3-5.7-5.2-10.1-11-9.8L12.9 6c-5.7.3-10.1 5.3-9.8 11L5 51v.8c.7 5.2 5.1 9.1 10.3 9.1h.6l21.7-1.2v.6c-.3 5.7 4 10.7 9.8 11l34 2h.6c5.5 0 10.1-4.3 10.4-9.8l2-34c.4-5.8-4-10.7-9.7-11.1zM7.2 10.8C8.7 9.1 10.8 8.1 13 8l34-1.9c4.6-.3 8.6 3.3 8.9 7.9l.2 2.8-5.3-.3c-5.7-.3-10.7 4-11 9.8l-.6 9.5-9.5 10.7c-.2.3-.6.4-1 .5-.4 0-.7-.1-1-.4l-7.8-7c-1.4-1.3-3.5-1.1-4.8.3L7 49 5.2 17c-.2-2.3.6-4.5 2-6.2zm8.7 48c-4.3.2-8.1-2.8-8.8-7.1l9.4-10.5c.2-.3.6-.4 1-.5.4 0 .7.1 1 .4l7.8 7c.7.6 1.6.9 2.5.9.9 0 1.7-.5 2.3-1.1l7.8-8.8-1.1 18.6-21.9 1.1zm76.5-29.5-2 34c-.3 4.6-4.3 8.2-8.9 7.9l-34-2c-4.6-.3-8.2-4.3-7.9-8.9l2-34c.3-4.4 3.9-7.9 8.4-7.9h.5l34 2c4.7.3 8.2 4.3 7.9 8.9z"/><path d="M78.2 41.6 61.3 30.5c-2.1-1.4-4.9-.8-6.2 1.3-.4.7-.7 1.4-.7 2.2l-1.2 20.1c-.1 2.5 1.7 4.6 4.2 4.8h.3c.7 0 1.4-.2 2-.5l18-9c2.2-1.1 3.1-3.8 2-6-.4-.7-.9-1.3-1.5-1.8zm-1.4 6-18 9c-.4.2-.8.3-1.3.2-.4 0-.9-.2-1.2-.4-.7-.5-1.2-1.3-1.1-2.2l1.2-20.1c.1-.9.6-1.7 1.4-2.1.8-.4 1.7-.3 2.5.1L77 43.3c1.2.8 1.5 2.3.7 3.4-.2.4-.5.7-.9.9z"/></svg>',
+    check: '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="url(#g)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#f9ce34"/><stop offset=".5" stop-color="#ee2a7b"/><stop offset="1" stop-color="#6228d7"/></linearGradient></defs><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  };
 
   async function call(method, url, body) {
     const r = await fetch(url, { method, headers: body ? { "content-type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined, cache: "no-store" });
@@ -138,11 +348,14 @@
 
   async function load() {
     try {
-      state = await call("GET", api);
+      state = await B.ver();
+      const p = state.postagem;
+      programar = p.status === "agendado";
+      step = p.video_url && p.status !== "rascunho" ? "novo" : "editar";
       render();
       schedulePoll();
     } catch (e) {
-      $("#app").innerHTML = '<div class="center"><div><h1><em>Link indisponível</em></h1><p class="sub">' + esc(e.message) + "</p></div></div>";
+      $("#app").innerHTML = `<div class="center"><h2>Link indisponível</h2><p class="muted">${esc(e.message)}</p></div>`;
     }
   }
 
@@ -151,231 +364,491 @@
     const s = state?.postagem?.status;
     const ms = s === "fila" || s === "processando" ? 5000 : s === "agendado" ? 30000 : 0;
     if (ms) pollTimer = setTimeout(async () => {
-      try { state = await call("GET", api); refreshStatus(); } catch {}
+      const antes = s;
+      try { state = await B.ver(); if (state.postagem.status !== antes) render(); } catch {}
       schedulePoll();
     }, ms);
   }
 
-  // ---------------------------------------------------------------- render
+  const p_ = () => ({ ...state.postagem, ...dirty });
+  const pode = () => EDITAVEL.includes(state.postagem.status) && !uploading;
+
+  // ------------------------------------------------ render
   function render() {
-    const p = state.postagem;
-    const can = EDITAVEL.includes(p.status) && !uploading;
-    const dis = can ? "" : "disabled";
-    $("#app").innerHTML = `
-      <header>
-        <div>
-          <div class="eyebrow">Postar no Instagram · @${esc(state.conta)}</div>
-          <h1>${esc(p.title) || "<em>Novo reel</em>"}</h1>
-          <div class="sub">Link temporário · vale até ${fmt(p.expires_at)} · preparado por ${esc(p.created_by || "Claude")}</div>
-        </div>
-        <span class="saved" id="saved"></span>
-      </header>
-      <div class="grid">
-        <div class="panel left">
-          <div class="phone" id="phone">${videoArea(p)}</div>
-          <div class="vidtools" id="vidtools"></div>
-        </div>
-        <div class="panel right">
-          <div id="status"></div>
-
-          <div class="section">
-            <h3>Legenda</h3>
-            <textarea id="caption" ${dis} placeholder="Escreva a legenda…">${esc(p.caption)}</textarea>
-            <div class="counters" id="counters"></div>
-          </div>
-
-          <div class="section">
-            <h3>Capa</h3>
-            <p class="hint">Escolha um frame do vídeo (pause no ponto certo e clique em “Usar este frame”) ou envie uma imagem. A imagem enviada tem prioridade.</p>
-            <div class="cover-prev" id="coverPrev"></div>
-            <div class="seg">
-              <button class="btn sm" id="useFrame" ${dis}>Usar este frame</button>
-              <button class="btn sm" id="pickCover" ${dis}>Enviar imagem de capa</button>
-              <button class="btn sm" id="clearCover" ${dis}>Tirar a capa</button>
-            </div>
-            <input type="file" id="coverFile" accept="image/*" hidden />
-          </div>
-
-          <div class="section">
-            <h3>Onde aparece</h3>
-            ${toggle("share_to_feed", "Mostrar também no feed", "Desligado, o reel aparece só na aba Reels.", p.share_to_feed, dis)}
-            <label class="f">Reel de teste</label>
-            <p class="hint">Um reel de teste aparece primeiro só para quem não segue o perfil. Dá para promover ao perfil depois.</p>
-            <div class="seg" id="trial">
-              ${segBtn("", "Reel normal", p.trial_strategy, dis)}
-              ${segBtn("MANUAL", "Teste · eu promovo", p.trial_strategy, dis)}
-              ${segBtn("SS_PERFORMANCE", "Teste · promove se for bem", p.trial_strategy, dis)}
-            </div>
-          </div>
-
-          <div class="section">
-            <h3>Pessoas</h3>
-            <label class="f">Colaboradores (até 3, separados por vírgula)</label>
-            <input type="text" id="collaborators" ${dis} value="${esc(p.collaborators.join(", "))}" placeholder="@perfil1, @perfil2" />
-            <p class="hint">Recebem um convite; o reel aparece no perfil deles quando aceitarem.</p>
-            <label class="f">Marcar pessoas (até 20, separadas por vírgula)</label>
-            <input type="text" id="user_tags" ${dis} value="${esc(p.user_tags.join(", "))}" placeholder="@perfil" />
-          </div>
-
-          <div class="section">
-            <h3>Detalhes</h3>
-            <div class="row">
-              <div>
-                <label class="f">Nome do áudio</label>
-                <input type="text" id="audio_name" ${dis} value="${esc(p.audio_name)}" placeholder="Áudio original" />
-                <p class="hint">Só renomeia o áudio original do vídeo. Não dá para trocar depois.</p>
-              </div>
-              <div>
-                <label class="f">Localização (ID da Página do lugar)</label>
-                <input type="text" id="location_id" ${dis} value="${esc(p.location_id)}" placeholder="ex.: 106377336067638" />
-                <p class="hint">O ID numérico da Página do Facebook do lugar (precisa ter endereço).</p>
-              </div>
-            </div>
-            <label class="f">Título interno (só para você)</label>
-            <input type="text" id="title" ${dis} value="${esc(p.title)}" />
-          </div>
-
-          <div class="section">
-            <h3>Comentários</h3>
-            ${toggle("comments_enabled", "Permitir comentários", "Aplicado logo depois de publicar.", p.comments_enabled, dis)}
-            <label class="f">Primeiro comentário (opcional)</label>
-            <textarea id="first_comment" ${dis} style="min-height:70px" placeholder="Feito pelo @${esc(state.conta)} assim que o reel sair">${esc(p.first_comment)}</textarea>
-          </div>
-
-          <div class="actions" id="actions"></div>
-          <div class="msg" id="msg"></div>
-        </div>
-      </div>
-      <footer>Ninguém publica por você: o reel só sai quando você clica em Postar ou quando chega o horário que você agendou.</footer>`;
-    bind();
-    refreshStatus();
-    counters();
-    coverPreview();
+    if (tab === "agenda") renderAgenda(); else renderPostar();
+    $("#app").insertAdjacentHTML("afterbegin", `<nav class="tabs"><button data-tab="postar" class="${tab === "postar" ? "on" : ""}">Postar</button><button data-tab="agenda" class="${tab === "agenda" ? "on" : ""}">Agenda</button>${MCP ? '<button class="fs" id="fsBtn" title="Abrir do lado">⤢</button>' : ""}</nav>`);
+    document.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => { tab = b.dataset.tab; if (tab === "agenda") carregarAgenda(); render(); });
+    $("#fsBtn")?.addEventListener("click", () => rpc("ui/request-display-mode", { mode: "fullscreen" }).then(aplicarModo).catch(() => {}));
+    document.querySelectorAll("a[target=_blank]").forEach((a) => a.onclick = (e) => { e.preventDefault(); openLink(a.href); });
+    reportSize();
   }
 
-  const toggle = (id, title, hint, on, dis) => `
-    <div class="toggle"><div><b>${title}</b><span>${hint}</span></div>
-      <label class="switch"><input type="checkbox" id="${id}" ${on ? "checked" : ""} ${dis} /><i></i></label></div>`;
-  const segBtn = (val, label, cur, dis) => `<button class="btn sm ${(cur || "") === val ? "on" : ""}" data-trial="${val}" ${dis}>${label}</button>`;
+  // ------------------------------------------------ aba Agenda
+  async function carregarAgenda() {
+    try { agendaData = await B.agenda(); } catch (e) { agendaData = { erro: e.message }; }
+    if (tab === "agenda") render();
+  }
+  function renderAgenda() {
+    const app = $("#app");
+    app.className = "modal step-agenda";
+    const d = agendaData;
+    const thumb = (x) => x.cover_url ? `<img src="${esc(x.cover_url)}" alt="" />` : x.video_url ? `<video src="${esc(x.video_url)}#t=${(x.thumb_offset || 100) / 1000}" muted playsinline preload="metadata"></video>` : `<span></span>`;
+    const dia = (iso) => new Date(iso).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" });
+    const hora = (iso) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    const item = (x, quando, extra) => `<div class="ag-it">
+        <div class="ag-th">${thumb(x)}</div>
+        <div class="ag-tx"><b>${esc(x.title || (x.caption || "").split("\n")[0] || "Sem legenda")}</b><span class="muted">${quando}</span>${x.error_message ? `<span class="ag-err">${esc(x.error_message)}</span>` : ""}</div>
+        <div class="ag-ac">${extra}</div></div>`;
+    const abrir = (x) => MCP ? `<button class="link" data-abrir="${x.id}">Abrir</button>` : "";
+    let html = "";
+    if (!d) html = `<div class="center"><div class="spin"></div></div>`;
+    else if (d.erro) html = `<div class="center"><h2>Não carregou a agenda</h2><p class="muted">${esc(d.erro)}</p></div>`;
+    else {
+      const ag = d.agendadas || [];
+      let ultimoDia = "";
+      html += `<div class="ag-h">Programados <span class="muted">${ag.length}</span></div>`;
+      html += ag.length ? ag.map((x) => {
+        const quando = x.scheduled_at || x.created_at;
+        const cab = dia(quando) !== ultimoDia ? `<div class="ag-dia">${(ultimoDia = dia(quando))}</div>` : "";
+        const st = x.status === "agendado" ? hora(quando) + " · programado" : "publicando agora…";
+        return cab + item(x, st, abrir(x) + (x.status === "agendado" && (MCP || x.id === state?.postagem?.id) ? `<button class="link red" data-cancelar="${x.id}">Cancelar</button>` : ""));
+      }).join("") : `<p class="ag-vazio muted">Nenhum reel programado. Ligue "Programar conteúdo" na aba Postar ou peça ao Claude: "agenda esse vídeo para sexta às 19h".</p>`;
+      if (MCP && d.rascunhos?.length) html += `<div class="ag-h">Rascunhos</div>` + d.rascunhos.map((x) => item(x, x.status === "erro" ? "não publicou" : "rascunho", abrir(x))).join("");
+      if (d.publicadas?.length) html += `<div class="ag-h">Publicados</div>` + d.publicadas.map((x) => item(x, dia(x.published_at) + " · " + hora(x.published_at), x.permalink ? `<a class="link" href="${esc(x.permalink)}" target="_blank" rel="noopener noreferrer">Ver</a>` : "")).join("");
+    }
+    app.innerHTML = `<div class="top"><span></span><h1>Agenda · @${esc(d?.conta || state?.conta || "")}</h1><div class="r"><button class="link" id="agRef">Atualizar</button></div></div>
+      <div class="body"><div class="scroll ag">${html}<div class="err" id="msg"></div></div></div>`;
+    $("#agRef").onclick = () => { agendaData = null; render(); carregarAgenda(); };
+    app.querySelectorAll("[data-abrir]").forEach((b) => b.onclick = async () => {
+      postId = b.dataset.abrir; tab = "postar";
+      try {
+        state = await B.ver(); programar = state.postagem.status === "agendado";
+        step = state.postagem.video_url ? "novo" : "editar"; render(); schedulePoll();
+      } catch (e) { setMsg(e.message); }
+    });
+    app.querySelectorAll("[data-cancelar]").forEach((b) => b.onclick = async () => {
+      if (!(await ask("Cancelar agendamento?", "O reel volta para rascunho e não será publicado.", "Cancelar agendamento"))) return;
+      const antes = postId;
+      try {
+        postId = b.dataset.cancelar;
+        await B.cancelar();
+        postId = antes;
+        if (state?.postagem?.id === b.dataset.cancelar) { state = await B.ver(); programar = false; }
+        carregarAgenda();
+      } catch (e) { postId = antes; setMsg(e.message); }
+    });
+  }
 
-  function videoArea(p) {
-    if (p.video_url) return `<video id="video" src="${esc(p.video_url)}" controls playsinline preload="metadata"></video>`;
-    if (!EDITAVEL.includes(p.status)) return `<div class="drop">Sem vídeo</div>`;
+  function renderPostar() {
+    const p = p_();
+    const app = $("#app");
+    // publicando / publicado: a tela de "Compartilhando" do app
+    if (p.status === "fila" || p.status === "processando") {
+      app.className = "modal";
+      app.innerHTML = `<div class="top"><span></span><h1>Compartilhando</h1><span></span></div>
+        <div class="body"><div class="center"><div class="spin"></div><h2>Compartilhando seu reel…</h2>
+        <p class="muted">${p.status === "processando" ? "O Instagram está processando o vídeo. Pode levar alguns minutos — pode fechar esta página." : "Enviando para o Instagram…"}</p></div></div>`;
+      return;
+    }
+    if (p.status === "publicado") {
+      app.className = "modal";
+      app.innerHTML = `<div class="top"><span></span><h1>Reel compartilhado</h1><span></span></div>
+        <div class="body"><div class="center"><div class="done-ring"><span>${I.check}</span></div><h2>Seu reel foi compartilhado.</h2>
+        <p class="muted">Publicado em ${fmt(p.published_at)} no @${esc(state.conta)}.</p>
+        ${p.error_message ? `<p style="color:#ffb3b9;max-width:420px">${esc(p.error_message)}</p>` : ""}
+        ${p.permalink ? `<a class="btnblue" style="text-decoration:none" href="${esc(p.permalink)}" target="_blank" rel="noopener noreferrer">Ver no Instagram</a>` : '<p class="muted">O link aparece em instantes…</p>'}</div></div>`;
+      return;
+    }
+    if (!p.video_url) step = "editar";
+    app.className = "modal step-" + step;
+    app.innerHTML = step === "editar" ? editarHtml(p) : novoHtml(p);
+    bind();
+  }
+
+  function topbar(title, right, rightDis, backId) {
+    return `<div class="top">
+      <button class="l" id="${backId}" aria-label="Voltar">${mobile() ? I.chevL : I.back}</button>
+      <h1>${title}</h1>
+      <div class="r"><button class="link" id="next" ${rightDis ? "disabled" : ""}>${right}</button></div>
+    </div>`;
+  }
+
+  function mediaHtml(p) {
+    if (p.video_url && !uploading) {
+      return `<video id="video" src="${esc(p.video_url)}" playsinline preload="metadata" loop></video>
+        <div class="play" id="playIcon">${I.play}</div>
+        ${step === "novo" ? `<button class="tagpill" data-sheet="tags">${I.person}Marcar pessoas</button>` : ""}`;
+    }
+    if (!pode() && !uploading) return `<div class="drop"><h2>Sem vídeo</h2></div>`;
     return `<label class="drop" id="drop">
-        <div class="big">Arraste o vídeo aqui</div>
-        <div>ou clique para escolher · MP4 ou MOV, vertical 9:16, de 3 s a 15 min</div>
-        <div class="bar" id="upbar" hidden><i></i></div>
-        <div id="uptext" class="sub"></div>
-        <input type="file" id="videoFile" accept="video/mp4,video/quicktime,video/*" hidden />
+        <span style="color:var(--text)">${I.media}</span>
+        <h2>Arraste o vídeo aqui</h2>
+        <div class="bar" id="upbar" ${uploading ? "" : "hidden"}><i></i></div>
+        <div class="muted" id="uptext">${uploading ? "Enviando…" : "MP4 ou MOV, vertical 9:16, de 3 s a 15 min"}</div>
+        <span class="btnblue" ${uploading ? "hidden" : ""}>Selecionar do computador</span>
+        <input type="file" id="videoFile" accept="video/mp4,video/quicktime,video/*" hidden ${uploading ? "disabled" : ""} />
       </label>`;
   }
 
-  function refreshStatus() {
-    const p = state.postagem;
-    const el = $("#status");
-    if (!el) return;
-    let cls = "", text = "", extra = "";
-    if (p.status === "rascunho") text = p.video_url ? "Rascunho · pronto para postar" : "Rascunho · falta enviar o vídeo";
-    if (p.status === "agendado") { cls = "wait"; text = "Agendado para " + fmt(p.scheduled_at); extra = '<button class="btn sm" id="cancelSched">Cancelar agendamento</button>'; }
-    if (p.status === "fila") { cls = "wait"; text = "Enviando para o Instagram…"; }
-    if (p.status === "processando") { cls = "wait"; text = "O Instagram está processando o vídeo… (pode levar alguns minutos; pode fechar esta página)"; }
-    if (p.status === "publicado") { cls = "ok"; text = "Publicado em " + fmt(p.published_at); extra = p.permalink ? `<a class="btn sm gold" href="${esc(p.permalink)}" target="_blank" rel="noopener noreferrer">Ver no Instagram</a>` : ""; }
-    if (p.status === "erro") { cls = "bad"; text = "Não publicou: " + (p.error_message || "erro desconhecido") + " — corrija e tente de novo."; }
-    const warn = p.status === "publicado" && p.error_message ? `<div class="sub" style="width:100%;color:#f3c4ba">${esc(p.error_message)}</div>` : "";
-    el.innerHTML = `<div class="status ${cls}"><div><span class="dot"></span>${esc(text)}</div>${extra}${warn}</div>`;
-    $("#cancelSched")?.addEventListener("click", cancelSched);
-    renderActions();
-    // quando sai de "publicando", trava/destrava os campos
-    if (render.lastStatus && render.lastStatus !== p.status && (EDITAVEL.includes(render.lastStatus) !== EDITAVEL.includes(p.status))) { render.lastStatus = p.status; render(); return; }
-    render.lastStatus = p.status;
+  function statusBanner(p) {
+    if (p.status === "erro") return `<div class="banner bad"><div class="grow"><b>Não publicou.</b> ${esc(p.error_message || "Erro desconhecido")} Corrija e tente de novo.</div></div>`;
+    if (p.status === "agendado") return `<div class="banner"><div class="grow">Programado para <b>${fmt(p.scheduled_at)}</b>.</div><button class="link" id="cancelSched">Cancelar</button></div>`;
+    return "";
   }
 
-  function renderActions() {
-    const p = state.postagem;
-    const el = $("#actions");
-    if (!el) return;
-    if (!EDITAVEL.includes(p.status)) { el.innerHTML = ""; return; }
-    const pode = Boolean(p.video_url) && !uploading;
-    const def = new Date(Date.now() + 60 * 60000);
-    def.setMinutes(Math.ceil(def.getMinutes() / 5) * 5, 0, 0);
-    const local = (p.scheduled_at ? new Date(p.scheduled_at) : def);
-    const val = new Date(local.getTime() - local.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-    el.innerHTML = `
-      <div class="sched">
-        <div><label class="f" style="margin-top:0">Agendar para</label><input type="datetime-local" id="when" value="${val}" /></div>
-        <button class="btn" id="schedule" ${pode ? "" : "disabled"}>${p.status === "agendado" ? "Reagendar" : "Agendar"}</button>
+  // ---------- passo 1: "Editar" (capa)
+  function editarHtml(p) {
+    const temVideo = Boolean(p.video_url) && !uploading;
+    return `${topbar("Editar", "Avançar", !temVideo, "back1")}
+      <div class="body">
+        <div class="media">${mediaHtml(p)}</div>
+        <div class="side">
+          <div class="scroll">
+            ${statusBanner(p)}
+            <div class="sec">
+              <div class="sec-h">Foto da capa <button class="link" id="pickCover" ${temVideo && pode() ? "" : "disabled"}>Selecionar do computador</button></div>
+              <div class="strip" id="strip">${temVideo ? "" : ""}</div>
+              ${temVideo ? `<input type="range" class="scrub" id="scrub" min="0" max="1000" value="0" ${pode() ? "" : "disabled"} /><div class="ticks"><span>0s</span><span id="tmid"></span><span id="tend"></span></div>` : ""}
+              <p class="note" id="coverNote"></p>
+              <input type="file" id="coverFile" accept="image/*" hidden />
+            </div>
+            ${temVideo && pode() ? `<div class="sec"><div class="sec-h">Vídeo <button class="link" id="replaceVideo">Trocar vídeo</button></div><input type="file" id="videoFile2" accept="video/*" hidden /></div>` : ""}
+            <div class="err" id="msg"></div>
+          </div>
+          <span class="saved" id="saved"></span>
+        </div>
+      </div>`;
+  }
+
+  // ---------- passo 2: "Novo reel" / "Novo post"
+  function novoHtml(p) {
+    const dis = pode() ? "" : "disabled";
+    const n = (p.caption || "").length;
+    const agendaVal = (() => {
+      const def = new Date(Date.now() + 60 * 60000);
+      def.setMinutes(Math.ceil(def.getMinutes() / 5) * 5, 0, 0);
+      const d = p.scheduled_at ? new Date(p.scheduled_at) : def;
+      return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    })();
+    const acao = programar ? "Programar" : "Compartilhar";
+    const lista = (a) => a?.length ? a.map((u) => "@" + u).join(", ") : "";
+    const trial = p.trial_strategy || "";
+    return `${topbar(mobile() ? "Novo post" : "Novo reel", acao, !pode(), "back2")}
+      <div class="body">
+        <div class="media">${mediaHtml(p)}</div>
+        <div class="side">
+          <div class="scroll">
+            ${statusBanner(p)}
+            ${MCP && pode() ? `<button class="genall" id="genAll" ${gerando.tudo ? "disabled" : ""}>${gerando.tudo ? '<i class="dotspin"></i> O Claude está preenchendo…' : "✦ Gerar tudo com Claude"}</button>` : ""}
+            <div class="who"><span class="ava">${esc(state.conta[0]?.toUpperCase())}</span>${esc(state.conta)}</div>
+            ${gen("legenda", "Legenda")}
+            <div class="cap"><textarea id="caption" maxlength="2200" placeholder="Adicione uma legenda..." ${dis}>${esc(p.caption)}</textarea></div>
+            <div class="capfoot"><span class="desk">${I.emoji}</span><span class="mob" id="tagsCount"></span><span id="count" class="${n > 2200 ? "over" : ""}">${n.toLocaleString("pt-BR")}/2.200</span></div>
+
+            <button class="row ${p.audio_name ? "set" : ""} mob" data-sheet="audio" ${dis}><span class="icl">${I.music()}</span><span class="lbl">Adicionar áudio</span><span class="val">${esc(p.audio_name || "")}</span>${I.chevR}</button>
+            <button class="row ${p.user_tags?.length ? "set" : ""} mob" data-sheet="tags" ${dis}><span class="icl">${I.tag(26)}</span><span class="lbl">Marcar pessoas</span><span class="val">${esc(lista(p.user_tags))}</span>${I.chevR}</button>
+            <button class="row ${p.location_id ? "set" : ""}" data-sheet="local" ${dis}><span class="icl">${I.pin(26)}</span><span class="lbl">${p.location_id ? "Localização" : "Adicionar localização"}</span><span class="val">${esc(p.location_id || "")}</span><span class="icr">${I.pin()}</span>${I.chevR}</button>
+            <button class="row ${p.collaborators?.length ? "set" : ""}" data-sheet="collab" ${dis}><span class="icl">${I.collab(26)}</span><span class="lbl">Adicionar colaboradores</span><span class="val">${esc(lista(p.collaborators))}</span><span class="icr">${I.collab()}</span>${I.chevR}</button>
+            <button class="row ${p.audio_name ? "set" : ""} desk" data-sheet="audio" ${dis}><span class="lbl">Renomear áudio</span><span class="val">${esc(p.audio_name || "")}</span><span class="icr">${I.music(20)}</span></button>
+
+            <div class="sepm mob"></div>
+            <div class="tg wic"><span class="mob">${I.clock}</span><span class="t">Programar conteúdo</span><label class="sw"><input type="checkbox" id="programar" ${programar ? "checked" : ""} ${dis} /><i></i></label></div>
+            <div class="hint">${programar ? "" : "Escolha um dia e horário para o reel ser publicado sozinho."}</div>
+            ${programar ? `<input type="datetime-local" class="when" id="when" value="${agendaVal}" ${dis} />` : ""}
+
+            <div class="exp ${openExp.share !== false ? "open" : ""}" data-exp="share">
+              <button class="eh"><span>Compartilhar em</span>${I.up}</button>
+              <div class="eb">
+                <div class="tg wic"><span class="mob">${I.feed}</span><span class="t">Feed</span><label class="sw"><input type="checkbox" id="share_to_feed" ${p.share_to_feed ? "checked" : ""} ${dis} /><i></i></label></div>
+                <div class="hint">Desligado, o reel aparece só na aba Reels do perfil.</div>
+              </div>
+            </div>
+
+            <div class="exp adv ${openExp.adv ? "open" : ""}" data-exp="adv">
+              <button class="eh"><span class="mob">${I.dots}</span><span class="t"><span class="desk">Configurações avançadas</span><span class="mob">Mais opções</span></span>${I.up}</button>
+              <div class="eb">
+                <div class="eb-top"><button data-close-exp="adv" aria-label="Voltar">${I.chevL}</button><b>Mais opções</b><span></span></div>
+
+                <div class="grp first">Como outras pessoas podem interagir com seu post</div>
+                <div class="tg wic"><span class="mob">${I.nocom}</span><span class="t">Desativar comentários</span><label class="sw"><input type="checkbox" id="comments_off" ${p.comments_enabled ? "" : "checked"} ${dis} /><i></i></label></div>
+                <div class="hint">Você pode mudar isso depois no menu ··· na parte superior do reel.</div>
+
+                <div class="grp">Primeiro comentário</div>
+                <div class="tg wic"><span class="mob">${I.comment}</span><span class="t">Comentar ao publicar</span></div>
+                ${gen("primeiro_comentario", "Primeiro comentário")}
+                <div class="field" style="margin-top:6px"><textarea id="first_comment" placeholder="Feito pelo @${esc(state.conta)} assim que o reel sair" ${dis}>${esc(p.first_comment)}</textarea></div>
+
+                <div class="grp">Reel de teste</div>
+                <div class="tg wic"><span class="mob">${I.test}</span><span class="t">Compartilhar primeiro com não seguidores</span><label class="sw"><input type="checkbox" id="trial_on" ${trial ? "checked" : ""} ${dis} /><i></i></label></div>
+                <div class="hint">O reel aparece primeiro só para quem não segue o perfil. Ele não aparece no seu perfil nem no feed dos seguidores enquanto estiver em teste.</div>
+                ${trial ? `<div class="opts">
+                  <button class="opt ${trial === "SS_PERFORMANCE" ? "on" : ""}" data-trial="SS_PERFORMANCE" ${dis}><span class="rd"></span><span>Compartilhar automaticamente se tiver bom desempenho<small>Vai para o perfil sozinho se o reel for bem com não seguidores.</small></span></button>
+                  <button class="opt ${trial === "MANUAL" ? "on" : ""}" data-trial="MANUAL" ${dis}><span class="rd"></span><span>Eu decido depois<small>Você promove para o perfil pelo app quando quiser.</small></span></button>
+                </div>` : ""}
+
+                <div class="grp">Interno</div>
+                ${gen("titulo", "Título")}<div class="field" style="margin-top:6px"><label>Título interno (só você vê)</label><input type="text" id="title" value="${esc(p.title)}" ${dis} /></div>
+              </div>
+            </div>
+            <div class="hint closed-note desk">Seu reel será compartilhado nos feeds dos seus seguidores e poderá ser visto no seu perfil. Também poderá aparecer em locais como o Reels, onde qualquer pessoa poderá vê-lo.</div>
+            <div class="err" id="msg"></div>
+            <div style="height:24px"></div>
+          </div>
+          <span class="saved" id="saved"></span>
+          <div id="sheetHost"></div>
+        </div>
       </div>
-      <button class="btn gold" id="postNow" ${pode ? "" : "disabled"}>Postar agora</button>`;
-    $("#postNow").addEventListener("click", postNow);
-    $("#schedule").addEventListener("click", schedule);
+      <div class="mbtn"><button class="btnblue" id="shareM" ${pode() ? "" : "disabled"}>${acao}</button></div>`;
   }
 
-  function counters() {
-    const t = $("#caption")?.value ?? "";
-    const tags = (t.match(/(^|\s)#[^\s#]+/g) || []).length;
-    const ment = (t.match(/(^|\s)@[a-z0-9._]+/gi) || []).length;
-    const c = (n, max, label) => `<span class="${n > max ? "over" : ""}">${n}/${max} ${label}</span>`;
-    const el = $("#counters");
-    if (el) el.innerHTML = c(t.length, 2200, "caracteres") + c(tags, 30, "hashtags") + c(ment, 20, "menções");
+  // ------------------------------------------------ Gerar com Claude (só dentro do Claude)
+  const GEN = {
+    legenda: "a LEGENDA (no tom do Augusto: gancho na primeira linha, corpo curto, chamada para ação e até 5 hashtags; até 2.200 caracteres)",
+    primeiro_comentario: "o PRIMEIRO COMENTÁRIO (curto, puxa conversa ou fixa a chamada para ação)",
+    nome_do_audio: "o NOME DO ÁUDIO original (curto, chamativo, até 40 caracteres)",
+    titulo: "o TÍTULO interno (3 a 6 palavras sobre o assunto do vídeo)",
+    tudo: "TODOS os textos: legenda, primeiro comentário, nome do áudio e título interno",
+  };
+  function gen(campo, label) {
+    if (!MCP || !pode()) return "";
+    const on = gerando[campo] || gerando.tudo;
+    return `<div class="genrow"><span>${label}</span><button class="gen" data-gen="${campo}" ${on ? "disabled" : ""}>${on ? '<i class="dotspin"></i> Gerando…' : "✦ Gerar com Claude"}</button></div>`;
+  }
+  async function gerar(campo) {
+    if (!(await save())) return;
+    gerando[campo] = Date.now();
+    keepScroll(render);
+    const id = state.postagem.id;
+    const txt = `Postador: gere ${GEN[campo]} da postagem ${id}. Leia a fala do vídeo com transcricao_da_postagem (id ${id}), escreva e salve direto com atualizar_postagem. Não publique nem agende.`;
+    try { await pedirAoClaude(txt); } catch (e) { delete gerando[campo]; keepScroll(render); return setMsg("Não consegui chamar o Claude: " + e.message); }
+    vigiar();
+  }
+  let vigia = null;
+  function vigiar() {
+    clearTimeout(vigia);
+    const ativos = Object.values(gerando).filter((t) => Date.now() - t < 4 * 60000);
+    if (!ativos.length) { if (Object.keys(gerando).length) { gerando = {}; keepScroll(render); } return; }
+    vigia = setTimeout(async () => {
+      try {
+        const antes = state.postagem;
+        const novo = await B.ver();
+        const mudou = ["caption", "first_comment", "audio_name", "title"].filter((k) => (novo.postagem[k] || "") !== (antes[k] || ""));
+        if (mudou.length) {
+          state = novo;
+          const doCampo = { caption: "legenda", first_comment: "primeiro_comentario", audio_name: "nome_do_audio", title: "titulo" };
+          for (const k of mudou) { delete dirty[k]; delete gerando[doCampo[k]]; }
+          if (gerando.tudo && mudou.includes("caption")) delete gerando.tudo;
+          if (!sheet) keepScroll(render);
+        }
+      } catch {}
+      vigiar();
+    }, 4000);
   }
 
-  function coverPreview() {
-    const p = state.postagem;
-    const el = $("#coverPrev");
-    if (!el) return;
-    if (p.cover_url) el.innerHTML = `<img src="${esc(p.cover_url)}?t=${Date.now()}" alt="" /><span class="sub">Imagem de capa enviada</span>`;
-    else if (p.thumb_offset != null) el.innerHTML = `<span class="chip">Frame em ${(p.thumb_offset / 1000).toFixed(1).replace(".", ",")} s</span>`;
-    else el.innerHTML = `<span class="sub">Sem capa escolhida: o Instagram usa o primeiro frame.</span>`;
+  // ------------------------------------------------ painéis (colaboradores, marcar, localização, áudio)
+  const SHEETS = {
+    collab: { t: "Colaboradores", field: "collaborators", max: 3, ph: "Pesquisar", hint: "Até 3 perfis. Eles recebem um convite; o reel aparece no perfil deles quando aceitarem." },
+    tags: { t: "Marcar pessoas", field: "user_tags", max: 20, ph: "Pesquisar", hint: "Até 20 perfis marcados no reel." },
+    local: { t: "Adicionar localização", field: "location_id", ph: "ID da Página do lugar", hint: "Use o ID numérico da Página do Facebook do lugar (precisa ter endereço). Ex.: 106377336067638." },
+    audio: { t: "Áudio", field: "audio_name", ph: "Áudio original", hint: "Renomeia o áudio original do vídeo (aparece no reel como o nome da música). Não dá para trocar depois de publicar." },
+  };
+
+  function openSheet(kind) {
+    sheet = kind;
+    const s = SHEETS[kind];
+    const p = p_();
+    const host = mobile() ? document.body : $("#sheetHost");
+    $("#sheetEl")?.remove();
+    const div = document.createElement("div");
+    div.className = "sheet"; div.id = "sheetEl";
+    const multi = Boolean(s.max);
+    div.innerHTML = `<div class="sh"><button class="back" id="shBack" aria-label="Voltar">${I.chevL}</button><b>${s.t}</b><button class="ok link" id="shOk">Concluir</button></div>
+      <div class="sb">
+        <div class="search">${multi ? I.search : ""}<input id="shIn" placeholder="${s.ph}" ${kind === "local" ? 'inputmode="numeric"' : ""} value="${multi ? "" : esc(p[s.field] || "")}" autocomplete="off" autocapitalize="off" /></div>
+        ${multi ? '<div class="chips" id="chips"></div>' : ""}
+        <p class="hint" style="padding:0 16px">${s.hint}</p>
+        ${kind === "audio" && MCP ? `<div style="padding:12px 16px"><button class="gen" id="genAudio">✦ Gerar com Claude</button></div>` : ""}
+      </div>`;
+    host.appendChild(div);
+    let list = multi ? [...(p[s.field] || [])] : null;
+    const drawChips = () => {
+      if (!multi) return;
+      $("#chips").innerHTML = list.map((u, i) => `<span class="chip">@${esc(u)}<button data-rm="${i}" aria-label="Tirar">${I.x}</button></span>`).join("") || "";
+      $("#chips").querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => { list.splice(+b.dataset.rm, 1); drawChips(); });
+    };
+    drawChips();
+    const inp = $("#shIn");
+    const addFromInput = () => {
+      const parts = inp.value.split(/[\s,;]+/).map((x) => x.replace(/^@/, "").trim().toLowerCase()).filter((x) => /^[a-z0-9._]{1,30}$/.test(x));
+      for (const u of parts) if (!list.includes(u) && list.length < s.max) list.push(u);
+      inp.value = ""; drawChips();
+    };
+    if (multi) inp.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === "," || e.key === " ") { e.preventDefault(); addFromInput(); } });
+    setTimeout(() => inp.focus(), 50);
+    const close = () => { div.remove(); sheet = null; };
+    $("#genAudio")?.addEventListener("click", () => { close(); gerar("nome_do_audio"); });
+    $("#shBack").onclick = close;
+    $("#shOk").onclick = () => {
+      if (multi) { addFromInput(); dirty[s.field] = list; } else dirty[s.field] = inp.value.trim();
+      close(); render(); queueSave(0);
+    };
   }
 
-  // ---------------------------------------------------------------- edição
-  function bind() {
-    for (const id of ["caption", "title", "audio_name", "location_id", "first_comment", "collaborators", "user_tags"]) {
-      $("#" + id)?.addEventListener("input", (e) => {
-        const v = e.target.value;
-        dirty[id] = id === "collaborators" || id === "user_tags" ? v.split(/[\s,;]+/).map((s) => s.replace(/^@/, "")).filter(Boolean) : v;
-        if (id === "caption") counters();
-        queueSave();
-      });
-    }
-    for (const id of ["share_to_feed", "comments_enabled"]) {
-      $("#" + id)?.addEventListener("change", (e) => { dirty[id] = e.target.checked; queueSave(0); });
-    }
-    document.querySelectorAll("[data-trial]").forEach((b) => b.addEventListener("click", () => {
-      dirty.trial_strategy = b.dataset.trial || null;
-      document.querySelectorAll("[data-trial]").forEach((x) => x.classList.toggle("on", x === b));
-      queueSave(0);
-    }));
-    $("#useFrame")?.addEventListener("click", () => {
-      const v = $("#video");
-      if (!v) return setMsg("Envie o vídeo primeiro.");
-      dirty.thumb_offset = Math.round(v.currentTime * 1000);
-      dirty.cover_url = null;
-      queueSave(0);
-    });
-    $("#clearCover")?.addEventListener("click", () => { dirty.thumb_offset = null; dirty.cover_url = null; queueSave(0); });
-    $("#pickCover")?.addEventListener("click", () => $("#coverFile").click());
-    $("#coverFile")?.addEventListener("change", (e) => e.target.files[0] && uploadCover(e.target.files[0]));
-
-    const drop = $("#drop");
-    if (drop) {
-      const input = $("#videoFile");
-      input.addEventListener("change", () => input.files[0] && uploadVideo(input.files[0]));
-      drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
-      drop.addEventListener("dragleave", () => drop.classList.remove("over"));
-      drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) uploadVideo(f); });
-    }
+  // ------------------------------------------------ capa: tira de frames do vídeo
+  async function buildStrip() {
+    const strip = $("#strip");
     const v = $("#video");
-    if (v && EDITAVEL.includes(state.postagem.status)) {
-      const tools = $("#vidtools");
-      tools.innerHTML = `<span class="sub" id="vt">0,0 s</span><button class="btn sm" id="replaceVideo">Trocar vídeo</button><input type="file" id="videoFile2" accept="video/*" hidden />`;
-      v.addEventListener("timeupdate", () => { $("#vt").textContent = v.currentTime.toFixed(1).replace(".", ",") + " s"; });
-      $("#replaceVideo").addEventListener("click", () => $("#videoFile2").click());
-      $("#videoFile2").addEventListener("change", (e) => e.target.files[0] && uploadVideo(e.target.files[0]));
+    if (!strip || !v) return;
+    const p = p_();
+    await new Promise((r) => (v.readyState >= 1 ? r() : v.addEventListener("loadedmetadata", r, { once: true })));
+    const dur = v.duration || 0;
+    if (!dur) return;
+    $("#tend") && ($("#tend").textContent = Math.round(dur) + "s");
+    $("#tmid") && ($("#tmid").textContent = Math.round(dur / 2) + "s");
+    const N = mobile() ? 6 : 5;
+    const sel = p.thumb_offset != null ? p.thumb_offset / 1000 : 0;
+    const scrub = $("#scrub");
+    if (scrub) scrub.value = Math.round((sel / dur) * 1000);
+    // primeiro quadro = a capa escolhida (imagem enviada ou o frame do momento)
+    const cells = [];
+    const first = document.createElement("div");
+    first.className = "fr on";
+    first.innerHTML = p.cover_url ? `<img src="${esc(p.cover_url)}" alt="" />` : `<canvas></canvas>`;
+    strip.innerHTML = "";
+    strip.appendChild(first);
+    for (let i = 0; i < N; i++) {
+      const t = (dur * (i + 0.5)) / N;
+      const d = document.createElement("div");
+      d.className = "fr"; d.dataset.t = t;
+      d.innerHTML = "<canvas></canvas>";
+      d.onclick = () => pickFrame(t);
+      strip.appendChild(d);
+      cells.push(d);
     }
+    // um vídeo escondido só para tirar os frames (sem mexer no que está tocando)
+    const g = document.createElement("video");
+    g.muted = true; g.playsInline = true; g.preload = "auto"; g.src = v.currentSrc || v.src;
+    await new Promise((r) => g.addEventListener("loadeddata", r, { once: true }));
+    const draw = async (cell, t) => {
+      await new Promise((r) => { g.addEventListener("seeked", r, { once: true }); g.currentTime = Math.min(t, dur - 0.05); });
+      const c = cell.querySelector("canvas");
+      if (!c) return;
+      c.width = 90; c.height = 160;
+      const ar = g.videoWidth / g.videoHeight, car = 90 / 160;
+      let sw = g.videoWidth, sh = g.videoHeight, sx = 0, sy = 0;
+      if (ar > car) { sw = sh * car; sx = (g.videoWidth - sw) / 2; } else { sh = sw / car; sy = (g.videoHeight - sh) / 2; }
+      c.getContext("2d").drawImage(g, sx, sy, sw, sh, 0, 0, 90, 160);
+    };
+    if (!p.cover_url) await draw(first, sel);
+    for (const cell of cells) { if (!document.body.contains(cell)) return; await draw(cell, +cell.dataset.t); }
+    strip._draw = (t) => draw(first, t);
   }
 
-  function setMsg(m) { const el = $("#msg"); if (el) el.textContent = m || ""; }
+  function coverNote() {
+    const el = $("#coverNote");
+    if (!el) return;
+    const p = p_();
+    el.textContent = p.cover_url ? "Capa: imagem enviada do computador." :
+      p.thumb_offset != null ? "Capa: frame em " + (p.thumb_offset / 1000).toFixed(1).replace(".", ",") + " s." :
+      "Toque num frame ou arraste a barra para escolher a capa. Sem escolha, vale o primeiro frame.";
+  }
+
+  function pickFrame(t) {
+    if (!pode()) return;
+    dirty.thumb_offset = Math.round(t * 1000);
+    dirty.cover_url = null;
+    const v = $("#video"); if (v) { v.pause(); v.currentTime = t; }
+    const strip = $("#strip");
+    const first = strip?.firstElementChild;
+    if (first && !first.querySelector("canvas")) first.innerHTML = "<canvas></canvas>";
+    strip?._draw?.(t);
+    const scrub = $("#scrub"); const dur = v?.duration;
+    if (scrub && dur) scrub.value = Math.round((t / dur) * 1000);
+    coverNote();
+    queueSave(300);
+  }
+
+  // ------------------------------------------------ eventos
+  function bind() {
+    const v = $("#video");
+    if (v) {
+      const icon = $("#playIcon");
+      v.addEventListener("click", () => (v.paused ? v.play() : v.pause()));
+      v.addEventListener("play", () => icon && (icon.style.display = "none"));
+      v.addEventListener("pause", () => icon && (icon.style.display = ""));
+    }
+    $("#next")?.addEventListener("click", () => step === "editar" ? goNovo() : share());
+    $("#shareM")?.addEventListener("click", share);
+    document.querySelectorAll("[data-gen]").forEach((b) => b.addEventListener("click", () => gerar(b.dataset.gen)));
+    $("#genAll")?.addEventListener("click", () => gerar("tudo"));
+    $("#back1")?.addEventListener("click", () => history.length > 1 ? history.back() : null);
+    $("#back2")?.addEventListener("click", () => { step = "editar"; render(); });
+    $("#cancelSched")?.addEventListener("click", cancelSched);
+
+    // passo 1
+    if (step === "editar") {
+      buildStrip().catch(() => {});
+      coverNote();
+      $("#scrub")?.addEventListener("input", (e) => { const d = $("#video")?.duration; if (d) pickFrame((e.target.value / 1000) * d); });
+      $("#pickCover")?.addEventListener("click", () => $("#coverFile").click());
+      $("#coverFile")?.addEventListener("change", (e) => e.target.files[0] && uploadCover(e.target.files[0]));
+      $("#replaceVideo")?.addEventListener("click", () => $("#videoFile2").click());
+      $("#videoFile2")?.addEventListener("change", (e) => e.target.files[0] && uploadVideo(e.target.files[0]));
+      const drop = $("#drop");
+      if (drop && !uploading) {
+        $("#videoFile").addEventListener("change", (e) => e.target.files[0] && uploadVideo(e.target.files[0]));
+        drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+        drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+        drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) uploadVideo(f); });
+      }
+      return;
+    }
+
+    // passo 2
+    const cap = $("#caption");
+    const contar = () => {
+      const t = cap.value;
+      const c = $("#count"); c.textContent = t.length.toLocaleString("pt-BR") + "/2.200";
+      const tags = (t.match(/(^|\s)#[^\s#]+/g) || []).length, ment = (t.match(/(^|\s)@[a-z0-9._]+/gi) || []).length;
+      c.className = t.length > 2200 || tags > 30 || ment > 20 ? "over" : "";
+      const tc = $("#tagsCount"); if (tc) tc.textContent = tags || ment ? `${tags}/30 # · ${ment}/20 @` : "";
+    };
+    cap?.addEventListener("input", () => { dirty.caption = cap.value; contar(); queueSave(); });
+    cap && contar();
+    for (const id of ["first_comment", "title"]) $("#" + id)?.addEventListener("input", (e) => { dirty[id] = e.target.value; queueSave(); });
+    $("#share_to_feed")?.addEventListener("change", (e) => { dirty.share_to_feed = e.target.checked; queueSave(0); });
+    $("#comments_off")?.addEventListener("change", (e) => { dirty.comments_enabled = !e.target.checked; queueSave(0); });
+    $("#trial_on")?.addEventListener("change", (e) => { dirty.trial_strategy = e.target.checked ? "SS_PERFORMANCE" : null; keepScroll(render); queueSave(0); });
+    document.querySelectorAll("[data-trial]").forEach((b) => b.addEventListener("click", () => { dirty.trial_strategy = b.dataset.trial; keepScroll(render); queueSave(0); }));
+    $("#programar")?.addEventListener("change", (e) => { programar = e.target.checked; keepScroll(render); });
+    document.querySelectorAll("[data-sheet]").forEach((b) => b.addEventListener("click", () => pode() && openSheet(b.dataset.sheet)));
+    document.querySelectorAll("[data-exp] > .eh").forEach((b) => b.addEventListener("click", () => {
+      const k = b.parentElement.dataset.exp;
+      const open = !b.parentElement.classList.contains("open");
+      openExp[k] = open;
+      b.parentElement.classList.toggle("open", open);
+    }));
+    document.querySelectorAll("[data-close-exp]").forEach((b) => b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openExp[b.dataset.closeExp] = false;
+      b.closest(".exp").classList.remove("open");
+    }));
+  }
+
+  function keepScroll(fn) {
+    const sc = $(".side .scroll")?.scrollTop, eb = $(".exp.adv.open > .eb")?.scrollTop;
+    fn();
+    if (sc != null) $(".side .scroll").scrollTop = sc;
+    if (eb != null && $(".exp.adv.open > .eb")) $(".exp.adv.open > .eb").scrollTop = eb;
+  }
+
+  async function goNovo() {
+    if (!(await save())) return;
+    step = "novo";
+    render();
+  }
+
+  function setMsg(m) { const el = $("#msg"); if (el) el.textContent = m || ""; if (m) el?.scrollIntoView({ block: "nearest" }); }
   function setSaved(m) { const el = $("#saved"); if (el) el.textContent = m; }
 
   function queueSave(ms = 700) {
@@ -385,25 +858,37 @@
   }
 
   async function save() {
+    clearTimeout(saveTimer);
     if (!Object.keys(dirty).length) return true;
     const body = dirty;
     dirty = {};
     try {
       const was = state.postagem.status;
-      state = await call("PATCH", api, body);
+      state = await B.salvar(body);
       setMsg("");
-      setSaved("Salvo " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }));
-      if (was === "erro") render(); else { refreshStatus(); coverPreview(); }
+      setSaved("Rascunho salvo");
+      if (was === "erro") keepScroll(render);
       return true;
     } catch (e) {
       dirty = { ...body, ...dirty };
-      setSaved("Não salvou");
+      setSaved("");
       setMsg(e.message);
       return false;
     }
   }
 
-  // ---------------------------------------------------------------- envio para a VPS
+  // ------------------------------------------------ confirmação
+  function ask(title, text, ok) {
+    return new Promise((resolve) => {
+      const bg = document.createElement("div");
+      bg.className = "dlg-bg";
+      bg.innerHTML = `<div class="dlg"><h3>${title}</h3><p>${text}</p><button class="pri" data-v="1">${ok}</button><button data-v="0">Cancelar</button></div>`;
+      bg.onclick = (e) => { const b = e.target.closest("button"); if (b || e.target === bg) { bg.remove(); resolve(b?.dataset.v === "1"); } };
+      document.body.appendChild(bg);
+    });
+  }
+
+  // ------------------------------------------------ envio para a VPS
   function put(url, blob, type, onProgress) {
     return new Promise((resolve, reject) => {
       const x = new XMLHttpRequest();
@@ -420,14 +905,12 @@
     if (!/^video\//.test(file.type) && !/\.(mp4|mov)$/i.test(file.name)) return setMsg("Escolha um arquivo de vídeo (MP4 ou MOV).");
     if (file.size > 1024 * 1024 * 1024) return setMsg("O vídeo passa de 1 GB.");
     uploading = true;
-    setMsg("");
-    if (!$("#drop")) { $("#phone").innerHTML = videoArea({ ...state.postagem, video_url: null, status: "rascunho" }); }
+    step = "editar";
+    render();
     const bar = $("#upbar"), txt = $("#uptext");
-    bar.hidden = false;
-    renderActions();
     try {
       // os links assinados valem 6 h: pede de novo para não vencer no meio
-      state = await call("GET", api);
+      state = await B.ver();
       // em partes de 4 MB: cada envio é curto (o proxy da VPS corta requisições com mais de 60 s)
       const CHUNK = 4 * 1024 * 1024;
       const total = Math.max(1, Math.ceil(file.size / CHUNK));
@@ -450,16 +933,14 @@
           }
         }
       }
-      txt.textContent = "Registrando…";
+      txt.textContent = "Processando…";
+      state = await B.salvar({ video_url: state.upload.video.publico + "?v=" + Date.now() });
       uploading = false;
-      state = await call("PATCH", api, { video_url: state.upload.video.publico + "?v=" + Date.now() });
       render();
     } catch (e) {
       uploading = false;
+      render();
       setMsg(e.message);
-      txt.textContent = "";
-      bar.hidden = true;
-      renderActions();
     }
   }
 
@@ -486,47 +967,96 @@
       setMsg("");
       setSaved("Enviando capa…");
       const jpg = await toJpeg(file);
-      state = await call("GET", api);
+      state = await B.ver();
       await put(state.upload.capa.enviar, jpg, "image/jpeg", () => {});
       dirty.cover_url = state.upload.capa.publico + "?v=" + Date.now();
       dirty.thumb_offset = null;
       await save();
+      render();
     } catch (e) {
       setSaved("");
       setMsg(e.message);
     }
   }
 
-  // ---------------------------------------------------------------- publicar
-  async function postNow() {
+  // ------------------------------------------------ compartilhar / programar
+  async function share() {
     if (!(await save())) return;
-    if (!confirm("Publicar agora no @" + state.conta + "?")) return;
+    if (!state.postagem.video_url) return setMsg("Falta o vídeo.");
     try {
-      state = await call("POST", api + "/publicar", {});
-      render();
-      schedulePoll();
-    } catch (e) { setMsg(e.message); }
-  }
-
-  async function schedule() {
-    if (!(await save())) return;
-    const v = $("#when").value;
-    if (!v) return setMsg("Escolha a data e a hora.");
-    const at = new Date(v);
-    if (!confirm("Agendar para " + fmt(at) + " no @" + state.conta + "?")) return;
-    try {
-      state = await call("POST", api + "/publicar", { quando: at.toISOString() });
+      if (programar) {
+        const v = $("#when")?.value;
+        if (!v) return setMsg("Escolha a data e a hora.");
+        const at = new Date(v);
+        if (!(await ask("Programar reel?", `Ele será publicado no @${esc(state.conta)} em ${fmt(at)}.`, "Programar"))) return;
+        state = await B.publicar(at.toISOString());
+      } else {
+        if (!(await ask("Compartilhar reel?", `Ele será publicado agora no @${esc(state.conta)}.`, "Compartilhar"))) return;
+        state = await B.publicar(null);
+      }
       render();
       schedulePoll();
     } catch (e) { setMsg(e.message); }
   }
 
   async function cancelSched() {
-    try { state = await call("DELETE", api + "/publicar"); render(); schedulePoll(); } catch (e) { setMsg(e.message); }
+    try { state = await B.cancelar(); programar = false; render(); schedulePoll(); } catch (e) { setMsg(e.message); }
   }
 
+  function reportSize() {
+    if (!MCP) return;
+    notify("ui/notifications/size-changed", { height: Math.ceil(document.documentElement.getBoundingClientRect().height) });
+  }
+  function aplicarModo(ctx) {
+    if (!ctx) return;
+    const modo = ctx.displayMode || ctx.mode;
+    if (modo) document.body.classList.toggle("full", modo === "fullscreen");
+    if (ctx.availableDisplayModes && !ctx.availableDisplayModes.includes("fullscreen")) $("#fsBtn")?.remove();
+  }
+  function receberDoClaude(d) {
+    if (!d) return;
+    if (d.aba) tab = d.aba;
+    if (d.postagem) {
+      postId = d.postagem.id;
+      state = { postagem: d.postagem, upload: d.upload, conta: d.conta };
+      programar = d.postagem.status === "agendado";
+      step = d.postagem.video_url && (d.postagem.status !== "rascunho" || d.postagem.caption) ? "novo" : "editar";
+    }
+    if (tab === "agenda") carregarAgenda();
+    if (state) { render(); schedulePoll(); }
+  }
+
+  let wasMobile = mobile();
+  addEventListener("resize", () => { if (state && mobile() !== wasMobile && !sheet) { wasMobile = mobile(); keepScroll(render); } });
   window.addEventListener("beforeunload", (e) => { if (uploading || Object.keys(dirty).length) { e.preventDefault(); e.returnValue = ""; } });
-  load();
+  if (MCP) {
+    document.body.classList.add("mcp");
+    window.addEventListener("message", (ev) => {
+      const m = ev.data;
+      if (!m || m.jsonrpc !== "2.0") return;
+      if (m.id != null && !m.method && pend.has(m.id)) {
+        const { res, rej } = pend.get(m.id); pend.delete(m.id);
+        return m.error ? rej(new Error(m.error.message || "Erro do Claude")) : res(m.result);
+      }
+      if (m.method === "ui/notifications/tool-result") {
+        try { receberDoClaude(fromResult(m.params)); } catch (e) { $("#app").innerHTML = `<div class="center"><h2>Não abriu</h2><p class="muted">${esc(e.message)}</p></div>`; }
+      }
+      if (m.method === "ui/notifications/host-context-changed") aplicarModo(m.params);
+      if (m.method === "ui/resource-teardown" && m.id != null) window.parent.postMessage({ jsonrpc: "2.0", id: m.id, result: {} }, "*");
+    });
+    rpc("ui/initialize", { protocolVersion: "2026-01-26", appInfo: { name: "Postador", version: "1.0.0" }, appCapabilities: {} })
+      .then((r) => {
+        notify("ui/notifications/initialized", {});
+        const ctx = r?.hostContext;
+        aplicarModo(ctx);
+        // abre do lado da conversa, como o Remotion
+        if (ctx?.displayMode !== "fullscreen" && (!ctx?.availableDisplayModes || ctx.availableDisplayModes.includes("fullscreen"))) {
+          rpc("ui/request-display-mode", { mode: "fullscreen" }).then(aplicarModo).catch(() => {});
+        }
+      })
+      .catch(() => {});
+    new ResizeObserver(reportSize).observe(document.documentElement);
+  } else load();
 })();
 </script>
 </body>

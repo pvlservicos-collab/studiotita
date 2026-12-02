@@ -404,3 +404,66 @@ export function resumo(p: PostagemRow) {
     expira_em: p.expires_at,
   };
 }
+
+// ------------------------------------------------------------ pelo Claude (tela do Postador dentro do Claude)
+// O conector é autenticado (é o Augusto), então aqui tudo anda pelo id, sem o token do link.
+async function tokenDe(id: string) {
+  const p = await getById(id);
+  if (!p) throw new PostagemInputError("Postagem não encontrada.");
+  return p.token;
+}
+
+/** O mesmo que a página vê, mais o link e o id (a tela dentro do Claude trabalha pelo id). */
+export async function viewById(id: string) {
+  const token = await tokenDe(id);
+  const v = await publicView(token);
+  return { ...v, link: linkDaPostagem(token) };
+}
+export async function updateById(id: string, c: CamposPostagem) {
+  await updatePostagem(await tokenDe(id), c);
+  return viewById(id);
+}
+export async function publicarById(id: string, quando?: string | null) {
+  await publicar(await tokenDe(id), quando ?? null);
+  return viewById(id);
+}
+export async function cancelarById(id: string) {
+  await cancelarAgendamento(await tokenDe(id));
+  return viewById(id);
+}
+
+/** A aba Agenda: as programadas (da mais próxima para a mais longe) e as últimas publicadas. */
+export async function agenda() {
+  const campos = `id, status, title, caption, video_url, cover_url, thumb_offset, scheduled_at, published_at, permalink, error_message, created_at`;
+  const agendadas = await query<Partial<PostagemRow>>(
+    `select ${campos} from postagens where status in ('agendado', 'fila', 'processando') order by coalesce(scheduled_at, now()) limit 50`
+  );
+  const rascunhos = await query<Partial<PostagemRow>>(
+    `select ${campos} from postagens where status in ('rascunho', 'erro') and expires_at > now() order by updated_at desc limit 20`
+  );
+  const publicadas = await query<Partial<PostagemRow>>(
+    `select ${campos} from postagens where status = 'publicado' order by published_at desc limit 20`
+  );
+  return { agendadas, rascunhos, publicadas, conta: process.env.INSTAGRAM_USERNAME || "augustotita" };
+}
+
+/** A rascunho mais recente (para abrir a tela sem id); cria uma vazia se não houver. */
+export async function rascunhoAtual(createdBy: string) {
+  const p = await queryOne<PostagemRow>(
+    `select * from postagens where status in ('rascunho', 'erro') and expires_at > now() order by updated_at desc limit 1`
+  );
+  return p ?? createPostagem({}, createdBy);
+}
+
+/** A fala do vídeo (Gemini), guardada: só transcreve de novo se o vídeo mudar. */
+export async function transcricaoById(id: string) {
+  const p = await queryOne<PostagemRow & { transcricao: string | null; transcricao_video: string | null }>(`select * from postagens where id = $1`, [id]);
+  if (!p) throw new PostagemInputError("Postagem não encontrada.");
+  if (!p.video_url) throw new PostagemInputError("Esta postagem ainda não tem vídeo: envie o vídeo antes de gerar os textos.");
+  if (p.transcricao && p.transcricao_video === p.video_url) return { id, transcricao: p.transcricao, legenda_atual: p.caption };
+  const { transcribeVideoWithGemini } = await import("@/lib/gemini");
+  const { trechos } = await transcribeVideoWithGemini(p.video_url);
+  const texto = trechos.map((t) => t.texto).join(" ").replace(/\s+/g, " ").trim();
+  await query(`update postagens set transcricao = $2, transcricao_video = $3 where id = $1`, [id, texto, p.video_url]);
+  return { id, transcricao: texto, legenda_atual: p.caption };
+}

@@ -467,3 +467,7 @@ create table if not exists postagens (
   updated_at    timestamptz not null default now()
 );
 create index if not exists idx_postagens_status on postagens (status, scheduled_at);
+
+-- Postador: a fala do vídeo (Gemini), guardada para o "Gerar com Claude" não transcrever de novo.
+alter table postagens add column if not exists transcricao text;
+alter table postagens add column if not exists transcricao_video text;

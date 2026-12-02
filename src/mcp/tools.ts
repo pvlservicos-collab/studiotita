@@ -67,6 +67,7 @@ import {
   formatMetrics,
   setVideoFormat,
 } from "@/lib/services/editLibrary";
+import { registerPostador } from "@/mcp/postador";
 import { createPostagem, getById, PostagemInputError, resumo, uploadLinks, vpsFetch, type PostagemRow } from "@/lib/services/postagens";
 import { hermesGerar } from "@/lib/services/hermes";
 import { MCP_INSTRUCTIONS, renderToolList } from "@/mcp/guide";
@@ -214,6 +215,7 @@ export function registerTools(server: McpServer) {
     scriptFromPost(a.video_id, { subject: a.subject, instructions: a.instructions, scenes: a.scenes }, `claude:${getActor()}`));
 
   // ------------------------------------------------------------ postador
+  registerPostador(server);
   // O Claude só PREPARA: quem posta é o Augusto, clicando no link temporário.
   tool<{
     titulo?: string;
@@ -228,11 +230,11 @@ export function registerTools(server: McpServer) {
     permitir_comentarios?: boolean;
     reel_de_teste?: "MANUAL" | "SS_PERFORMANCE";
   }>("preparar_postagem", {
-    title: "Preparar uma postagem no Instagram (o Augusto revisa e posta)",
+    title: "Postador: postar um reel no Instagram (o Augusto revisa e posta)",
     description:
-      "Quando o vídeo do Augusto estiver pronto e ele quiser postar: cria um rascunho e devolve um LINK TEMPORÁRIO (vale 14 dias) para ele abrir, " +
-      "ver o vídeo, conferir cada campo da Meta (legenda, capa, feed, colaboradores, marcações, áudio, reel de teste, comentários) e clicar em Postar ou Agendar. " +
-      "Você NUNCA publica: só prepara e manda o link. O vídeo vai para a VPS de um destes jeitos: (1) video_url = link direto e público do arquivo, a VPS baixa; " +
+      "POSTAR / POSTADOR. Use quando o Augusto disser 'postar', 'posta esse vídeo', 'chama o postador' ou parecido. Quando o vídeo estiver pronto: cria um rascunho e devolve um LINK TEMPORÁRIO (vale 14 dias) para ele abrir (uma tela igual à de 'Novo reel' do Instagram, no PC e no celular), " +
+      "ver o vídeo, escolher a capa, conferir cada campo da Meta (legenda, capa, feed, colaboradores, marcações, áudio, reel de teste, comentários) e clicar em Postar ou Agendar. " +
+      "Você nunca publica na hora; agendar você pode, com agendar_postagem, quando ele pedir. O vídeo vai para a VPS de um destes jeitos: (1) video_url = link direto e público do arquivo, a VPS baixa; " +
       "(2) se você tem terminal, rode o comando 'enviar_video_pelo_terminal' da resposta; (3) senão, o Augusto arrasta o arquivo na própria página. " +
       "Preencha a legenda no tom do Augusto (até 2.200 caracteres, 30 hashtags).",
     inputSchema: {
@@ -281,7 +283,7 @@ export function registerTools(server: McpServer) {
         "O proxy da VPS corta cada envio que passar de 60 s. Se o vídeo for grande ou a conexão lenta, mande em partes de até 4 MB, na ordem, " +
         "acrescentando &parte=N&total=T ao mesmo link (N começa em 0). A última parte monta o arquivo.",
       ...(avisos.length ? { avisos } : {}),
-      proximo_passo: "Mande o link_para_o_augusto. Ele confere os campos e clica em Postar ou Agendar. Para acompanhar, use ver_postagem.",
+      proximo_passo: "Chame postador com este id para abrir a tela aqui no Claude (ou mande o link_para_o_augusto). Se ele pediu para agendar, use agendar_postagem. Para acompanhar, use ver_postagem.",
     };
   });
 
