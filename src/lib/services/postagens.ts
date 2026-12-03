@@ -32,7 +32,7 @@ const igDaConta = (conta: string | null | undefined) => (conta && CONTAS_TESTE[c
 const tokenDaConta = (conta: string | null | undefined) => (conta && CONTAS_TESTE[conta] ? process.env.FACEBOOK_ACCESS_TOKEN_TESTE || undefined : undefined);
 const nomeDaConta = (conta: string | null | undefined) => (conta && CONTAS_TESTE[conta] ? conta : CONTA_PRINCIPAL());
 
-export const STATUS = ["rascunho", "agendado", "fila", "processando", "publicado", "erro"] as const;
+export const STATUS = ["rascunho", "agendado", "fila", "processando", "publicado", "erro", "apagado"] as const;
 export type StatusPostagem = (typeof STATUS)[number];
 export const TRIAL = ["MANUAL", "SS_PERFORMANCE"] as const;
 
@@ -449,6 +449,25 @@ export async function publicarById(id: string, quando?: string | null) {
 export async function cancelarById(id: string) {
   await cancelarAgendamento(await tokenDe(id));
   return viewById(id);
+}
+
+/**
+ * Apaga: se já saiu no Instagram, apaga o post lá (DELETE na Meta, precisa de
+ * instagram_manage_contents); se ainda não saiu, só descarta o rascunho/agendamento.
+ * Só no conector do Augusto e na tela dele. Nunca para alunos.
+ */
+export async function apagarById(id: string) {
+  const p = await getById(id);
+  if (!p) throw new PostagemInputError("Postagem não encontrada.");
+  if (p.status === "fila" || p.status === "processando") throw new PostagemInputError("Está publicando agora. Espere terminar para apagar.");
+  if (p.status === "publicado" && p.media_id) {
+    await metaGraphRequest("DELETE", p.media_id, {}, tokenDaConta(p.conta));
+  }
+  await query(`update postagens set status = 'apagado', scheduled_at = null, locked_until = null, updated_at = now() where id = $1`, [id]);
+  return { apagada: true, id, estava: p.status, instagram: p.status === "publicado" ? p.permalink : null };
+}
+export async function apagarPorToken(token: string) {
+  return apagarById((await getByToken(token)).id);
 }
 
 /** A aba Agenda: as programadas (da mais próxima para a mais longe) e as últimas publicadas. */

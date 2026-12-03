@@ -17,6 +17,7 @@ import { toApiError } from "@/lib/apiError";
 import { getActor } from "@/mcp/actor";
 import {
   agenda,
+  apagarById,
   cancelarById,
   publicarById,
   rascunhoAtual,
@@ -148,6 +149,26 @@ export function registerPostador(server: McpServer) {
   );
 
   server.registerTool(
+    "apagar_postagem",
+    {
+      title: "Postador: apagar uma postagem (também do Instagram)",
+      description:
+        "Apaga uma postagem. Se já foi publicada, APAGA O POST DO INSTAGRAM (não tem volta). Se está agendada ou em rascunho, só descarta. " +
+        "Só use quando o Augusto pedir com todas as letras para apagar ESTE post: antes, mostre qual é (data, começo da legenda, link) e espere ele confirmar. " +
+        "Nunca apague por conta própria nem em lote.",
+      inputSchema: {
+        id: z.string(),
+        confirmado: z.literal(true).describe("Só true depois que o Augusto confirmou na conversa qual post apagar."),
+      },
+      annotations: { destructiveHint: true },
+    },
+    run(async (a: { id: string }) => {
+      const r = await apagarById(a.id);
+      return ok(r, r.instagram ? `Apagado do Instagram (${r.instagram}).` : "Postagem descartada (não tinha saído no Instagram).");
+    })
+  );
+
+  server.registerTool(
     "atualizar_postagem",
     {
       title: "Postador: preencher campos da postagem",
@@ -179,7 +200,7 @@ export function registerPostador(server: McpServer) {
       title: "Postador (uso interno da tela)",
       description: "Usada só pela tela do Postador.",
       inputSchema: {
-        acao: z.enum(["ver", "salvar", "publicar", "cancelar", "agenda"]),
+        acao: z.enum(["ver", "salvar", "publicar", "cancelar", "agenda", "apagar"]),
         id: z.string().optional(),
         campos: z.record(z.any()).optional(),
         quando: z.string().nullable().optional(),
@@ -192,6 +213,7 @@ export function registerPostador(server: McpServer) {
       if (a.acao === "salvar") return ok(await updateById(a.id, a.campos ?? {}));
       if (a.acao === "publicar") return ok(await publicarById(a.id, a.quando ?? null));
       if (a.acao === "cancelar") return ok(await cancelarById(a.id));
+      if (a.acao === "apagar") return ok(await apagarById(a.id));
       return ok(await viewById(a.id));
     })
   );

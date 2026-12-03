@@ -352,12 +352,14 @@
     salvar: (campos) => app("salvar", { campos }),
     publicar: (quando) => app("publicar", { quando }),
     cancelar: () => app("cancelar"),
+    apagar: () => app("apagar"),
     agenda: () => app("agenda"),
   } : {
     ver: () => call("GET", api),
     salvar: (b) => call("PATCH", api, b),
     publicar: (quando) => call("POST", api + "/publicar", quando ? { quando } : {}),
     cancelar: () => call("DELETE", api + "/publicar"),
+    apagar: () => call("POST", api + "/apagar"),
     agenda: () => call("GET", api + "/agenda"),
   };
   function openLink(url) {
@@ -590,12 +592,33 @@
     const btns = [];
     if (MCP || x.id === state?.postagem?.id) btns.push(["abrir", tipo === "pub" ? "Ver detalhes" : "Abrir no Postar"]);
     if (x.permalink) btns.push(["ig", "Ver no Instagram"]);
-    if (tipo === "prog" && (MCP || x.id === state?.postagem?.id)) btns.push(["cancelar", "Cancelar agendamento"]);
+    const meu = MCP || x.id === state?.postagem?.id;
+    if (meu && tipo !== "pub-ing") btns.unshift(["editar", tipo === "pub" ? "Editar" : "Editar postagem"]);
+    if (tipo === "prog" && meu) btns.push(["cancelar", "Cancelar agendamento"]);
+    if (meu && tipo !== "pub-ing") btns.push(["apagar", "Apagar" + (tipo === "pub" ? " do Instagram" : "")]);
     const v = await escolher(esc(evTitle(x)), `${BADGE[tipo]} · ${quando.toLocaleString("pt-BR", { dateStyle: "full", timeStyle: "short" })}${x.error_message ? "<br><span style='color:#ff8a93'>" + esc(x.error_message) + "</span>" : ""}`, btns);
     if (v === "ig") openLink(x.permalink);
-    if (v === "abrir") {
-      postId = x.id; tab = "postar";
+    if (v === "abrir") return abrirEvento.abrir(x);
+    if (false) {
       try { state = await B.ver(); programar = state.postagem.status === "agendado"; step = state.postagem.video_url ? "novo" : "editar"; render(); schedulePoll(); } catch (e) { setMsg(e.message); }
+    }
+    if (v === "editar" && tipo === "pub") {
+      // a Meta não deixa trocar a legenda de um post já publicado pela API
+      const w = await escolher("Editar post publicado", "O Instagram não deixa mudar a legenda nem o vídeo de um post já publicado por fora do app. Para mudar a legenda, edite pelo app do Instagram; ou apague e poste de novo.", x.permalink ? [["ig", "Abrir no Instagram"]] : []);
+      if (w === "ig") openLink(x.permalink);
+      return;
+    }
+    if (v === "editar") return abrirEvento.abrir(x);
+    if (v === "apagar") {
+      const ok = await escolher("Apagar esta postagem?", tipo === "pub" ? "O post sai do Instagram do @" + esc(x.conta || agendaData.conta || "") + " e <b>não tem como desfazer</b>." : "O agendamento/rascunho é descartado. Nada sai no Instagram.", [["sim", "Apagar"]]);
+      if (ok !== "sim") return;
+      const antes = postId;
+      try {
+        postId = x.id; await B.apagar(); postId = antes;
+        if (state?.postagem?.id === x.id) state.postagem.status = "apagado";
+        carregarAgenda();
+      } catch (e) { postId = antes; setMsg(e.message); }
+      return;
     }
     if (v === "cancelar") {
       const antes = postId;
@@ -607,11 +630,16 @@
     }
   }
 
+  abrirEvento.abrir = async (x) => {
+    postId = x.id; tab = "postar";
+    try { state = await B.ver(); programar = state.postagem.status === "agendado"; step = state.postagem.video_url ? "novo" : "editar"; render(); schedulePoll(); } catch (e) { setMsg(e.message); }
+  };
+
   function escolher(title, text, btns) {
     return new Promise((resolve) => {
       const bg = document.createElement("div");
       bg.className = "dlg-bg";
-      bg.innerHTML = `<div class="dlg"><h3>${title}</h3><p>${text}</p>${btns.map(([k, l]) => `<button class="${k === "cancelar" ? "danger" : "pri"}" data-v="${k}">${l}</button>`).join("")}<button data-v="">Fechar</button></div>`;
+      bg.innerHTML = `<div class="dlg"><h3>${title}</h3><p>${text}</p>${btns.map(([k, l]) => `<button class="${["cancelar", "apagar", "sim"].includes(k) ? "danger" : "pri"}" data-v="${k}">${l}</button>`).join("")}<button data-v="">Fechar</button></div>`;
       bg.onclick = (e) => { const b = e.target.closest("button"); if (b || e.target === bg) { bg.remove(); resolve(b?.dataset.v || ""); } };
       document.body.appendChild(bg);
     });
