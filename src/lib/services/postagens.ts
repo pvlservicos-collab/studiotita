@@ -512,7 +512,7 @@ export async function transcricaoById(id: string) {
 /** Gera um campo (ou todos) pela fala do vídeo, no servidor — usado pelo botão da página do link. */
 export async function gerarCampo(id: string, campo: string) {
   const ALVO: Record<string, string> = {
-    legenda: "legenda: gancho forte na primeira linha, corpo curto em parágrafos, chamada para ação no fim e até 5 hashtags no final (máx. 2.200 caracteres)",
+    legenda: "legenda: UMA FRASE CURTA só, simples e direta, SEM hashtags e sem emojis",
     primeiro_comentario: "primeiro_comentario: curto, puxa conversa ou reforça a chamada para ação",
     nome_do_audio: "nome_do_audio: nome curto e chamativo para o áudio original (até 40 caracteres)",
     descricao: "descricao: UMA LINHA só, uma frase curta e direta sobre o vídeo, sem hashtags",

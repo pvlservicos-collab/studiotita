@@ -431,10 +431,16 @@
   function schedulePoll() {
     clearTimeout(pollTimer);
     const s = state?.postagem?.status;
-    const ms = s === "fila" || s === "processando" ? 5000 : s === "agendado" ? 30000 : 0;
+    // rascunho também: quando o Claude muda algo (legenda, capa, campos), a tela se atualiza sozinha
+    const ms = s === "fila" || s === "processando" ? 5000 : s === "rascunho" || s === "erro" ? 5000 : s === "agendado" ? 15000 : 0;
     if (ms) pollTimer = setTimeout(async () => {
-      const antes = s;
-      try { state = await B.ver(); if (state.postagem.status !== antes) render(); } catch {}
+      try {
+        const antes = state.postagem;
+        const novo = await B.ver();
+        const digitando = Object.keys(dirty).length || uploading || sheet || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || "");
+        const mudou = JSON.stringify({ ...novo.postagem, updated_at: 0 }) !== JSON.stringify({ ...antes, updated_at: 0 });
+        if (novo.postagem.status !== antes.status || (mudou && !digitando)) { state = novo; keepScroll(render); }
+      } catch {}
       schedulePoll();
     }, ms);
   }
@@ -809,7 +815,7 @@
 
   // ------------------------------------------------ Gerar com Claude (só dentro do Claude)
   const GEN = {
-    legenda: "a LEGENDA (no tom do Augusto: gancho na primeira linha, corpo curto, chamada para ação e até 5 hashtags; até 2.200 caracteres)",
+    legenda: "a LEGENDA: UMA FRASE CURTA só, simples, no tom do Augusto, SEM hashtags e sem emojis",
     primeiro_comentario: "o PRIMEIRO COMENTÁRIO (curto, puxa conversa ou fixa a chamada para ação)",
     nome_do_audio: "o NOME DO ÁUDIO original (curto, chamativo, até 40 caracteres)",
     titulo: "o TÍTULO interno (3 a 6 palavras sobre o assunto do vídeo)",

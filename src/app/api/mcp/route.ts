@@ -41,8 +41,8 @@ const DO_AUGUSTO = new Set([
   "get_account_metrics", "list_videos", "get_video", "get_best_posts", "get_posts_report", "sync_videos_from_meta",
   // concorrentes e viralizados da semana
   "list_competitors", "add_competitors", "sync_competitor", "trending_this_week", "bilbo_week", "bilbo_scan",
-  // modelos de edição
-  "list_edit_library", "get_edit_briefing",
+  // modelos de edição e regras (o Augusto salva as dele)
+  "list_edit_library", "get_edit_briefing", "get_edit_note", "save_edit_preference", "update_edit_note",
   // roteiros
   "script_from_trending", "bilbo_get_script", "bilbo_saved_scripts", "list_categories", "get_category_scripts",
   "generate_category_script", "list_scripts", "save_script",
