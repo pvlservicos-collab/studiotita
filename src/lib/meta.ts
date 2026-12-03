@@ -33,9 +33,10 @@ function requireConfig() {
 async function graphRequest(
   method: "GET" | "POST" | "DELETE",
   path: string,
-  params: Record<string, string> = {}
+  params: Record<string, string> = {},
+  tokenProprio?: string
 ) {
-  const { token } = requireConfig();
+  const token = tokenProprio || requireConfig().token;
   const url = new URL(path.startsWith("http") ? path : `${GRAPH_API_BASE}/${path.replace(/^\//, "")}`);
   Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
   url.searchParams.set("access_token", token);
@@ -59,9 +60,10 @@ const graphGet = (path: string, params: Record<string, string>) => graphRequest(
 export async function metaGraphRequest(
   method: "GET" | "POST" | "DELETE",
   path: string,
-  params: Record<string, string> = {}
+  params: Record<string, string> = {},
+  token?: string
 ) {
-  return graphRequest(method, path, params);
+  return graphRequest(method, path, params, token);
 }
 
 export function metaIds() {

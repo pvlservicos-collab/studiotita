@@ -28,6 +28,8 @@ const CONTA_PRINCIPAL = () => process.env.INSTAGRAM_USERNAME || "augustotita";
 const CONTAS_TESTE: Record<string, string> = { inoviseshop: "17841440396449396" };
 export const contasDisponiveis = () => [CONTA_PRINCIPAL(), ...Object.keys(CONTAS_TESTE)];
 const igDaConta = (conta: string | null | undefined) => (conta && CONTAS_TESTE[conta]) || metaIds().igUserId;
+/** Conta de teste usa a chave do Pedro (FACEBOOK_ACCESS_TOKEN_TESTE); a do Augusto, a chave principal. */
+const tokenDaConta = (conta: string | null | undefined) => (conta && CONTAS_TESTE[conta] ? process.env.FACEBOOK_ACCESS_TOKEN_TESTE || undefined : undefined);
 const nomeDaConta = (conta: string | null | undefined) => (conta && CONTAS_TESTE[conta] ? conta : CONTA_PRINCIPAL());
 
 export const STATUS = ["rascunho", "agendado", "fila", "processando", "publicado", "erro"] as const;
@@ -316,6 +318,7 @@ const fail = (id: string, msg: string) =>
 export async function advance(id: string): Promise<PostagemRow> {
   const p = await claim(id);
   if (!p) return (await getById(id))!; // outra chamada está cuidando dela agora
+  const tk = tokenDaConta(p.conta);
   try {
     const due = p.status === "fila" || (p.status === "agendado" && p.scheduled_at && new Date(p.scheduled_at) <= new Date());
     if (due && !p.container_id) {
@@ -333,7 +336,7 @@ export async function advance(id: string): Promise<PostagemRow> {
       if (p.user_tags.length) params.user_tags = JSON.stringify(p.user_tags.map((username) => ({ username })));
       if (p.collaborators.length) params.collaborators = JSON.stringify(p.collaborators);
       if (p.trial_strategy) params.trial_params = JSON.stringify({ graduation_strategy: p.trial_strategy });
-      const c = await metaGraphRequest("POST", `${igUserId}/media`, params);
+      const c = await metaGraphRequest("POST", `${igUserId}/media`, params, tk);
       return (await queryOne<PostagemRow>(
         `update postagens set status = 'processando', container_id = $2, attempts = attempts + 1, locked_until = null, updated_at = now() where id = $1 returning *`,
         [p.id, c.id]
@@ -341,7 +344,7 @@ export async function advance(id: string): Promise<PostagemRow> {
     }
 
     if (p.status === "processando" && p.container_id) {
-      const st = await metaGraphRequest("GET", p.container_id, { fields: "status_code,status" });
+      const st = await metaGraphRequest("GET", p.container_id, { fields: "status_code,status" }, tk);
       if (st.status_code === "ERROR" || st.status_code === "EXPIRED") {
         return (await fail(p.id, `A Meta recusou o vídeo (${st.status_code}): ${st.status ?? "sem detalhe"}. Confira o formato (MP4/MOV, H.264, 3 s a 15 min, 9:16).`))!;
       }
@@ -352,7 +355,7 @@ export async function advance(id: string): Promise<PostagemRow> {
         return (await getById(p.id))!;
       }
       const igUserId = igDaConta(p.conta);
-      const pub = await metaGraphRequest("POST", `${igUserId}/media_publish`, { creation_id: p.container_id });
+      const pub = await metaGraphRequest("POST", `${igUserId}/media_publish`, { creation_id: p.container_id }, tk);
       // a partir daqui o post existe: registra antes dos extras, que não podem derrubar a publicação
       let row = (await queryOne<PostagemRow>(
         `update postagens set status = 'publicado', media_id = $2, published_at = now(), locked_until = null, updated_at = now() where id = $1 returning *`,
@@ -360,21 +363,21 @@ export async function advance(id: string): Promise<PostagemRow> {
       ))!;
       const extras: string[] = [];
       try {
-        const m = await metaGraphRequest("GET", pub.id, { fields: "permalink" });
+        const m = await metaGraphRequest("GET", pub.id, { fields: "permalink" }, tk);
         row = (await queryOne<PostagemRow>(`update postagens set permalink = $2 where id = $1 returning *`, [p.id, m.permalink ?? null]))!;
       } catch {
         /* o link aparece na próxima leitura */
       }
       if (!p.comments_enabled) {
         try {
-          await metaGraphRequest("POST", pub.id, { comment_enabled: "false" });
+          await metaGraphRequest("POST", pub.id, { comment_enabled: "false" }, tk);
         } catch (e) {
           extras.push(`não consegui desligar os comentários (${(e as Error).message})`);
         }
       }
       if (p.first_comment) {
         try {
-          await metaGraphRequest("POST", `${pub.id}/comments`, { message: p.first_comment });
+          await metaGraphRequest("POST", `${pub.id}/comments`, { message: p.first_comment }, tk);
         } catch (e) {
           extras.push(`não consegui fazer o primeiro comentário (${(e as Error).message})`);
         }
