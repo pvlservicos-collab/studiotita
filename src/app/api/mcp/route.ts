@@ -30,6 +30,48 @@ const mcpHandler = createMcpHandler(
   { basePath: "/api", maxDuration, disableSse: true }
 );
 
+/**
+ * Conector do Augusto (?client=augusto): só o que ele usa — o mesmo que o Kairós
+ * (métricas, posts, concorrentes, viralizados, modelos de edição) + roteiros,
+ * análise com Gemini, gerar imagem e o postador. O resto continua no servidor
+ * para os outros clientes, só não aparece para ele.
+ */
+const DO_AUGUSTO = new Set([
+  // métricas e posts
+  "get_account_metrics", "list_videos", "get_video", "get_best_posts", "get_posts_report", "sync_videos_from_meta",
+  // concorrentes e viralizados da semana
+  "list_competitors", "add_competitors", "sync_competitor", "trending_this_week", "bilbo_week", "bilbo_scan",
+  // modelos de edição
+  "list_edit_library", "get_edit_briefing",
+  // roteiros
+  "script_from_trending", "bilbo_get_script", "bilbo_saved_scripts", "list_categories", "get_category_scripts",
+  "generate_category_script", "list_scripts", "save_script",
+  // análise de vídeo com Gemini
+  "request_video_analysis", "get_analysis",
+  // imagem
+  "gerar_imagem",
+  // postador
+  "postador", "postador_app", "agendar_postagem", "atualizar_postagem", "apagar_postagem",
+  "transcricao_da_postagem", "preparar_postagem", "ver_postagem",
+  "get_app_guide",
+]);
+const augustoHandler = createMcpHandler(
+  (server) => {
+    const original = server.registerTool.bind(server);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (server as any).registerTool = (name: string, ...rest: any[]) => {
+      const t = (original as any)(name, ...rest);
+      if (!DO_AUGUSTO.has(name)) t.remove();
+      return t;
+    };
+    registerTools(server);
+  },
+  { serverInfo: { name: "videoteca-augusto", version: "0.2.0" }, instructions: MCP_INSTRUCTIONS },
+  { basePath: "/api", maxDuration, disableSse: true }
+);
+const handlerDe = (req: Request) =>
+  (req.headers.get("x-client-name") || new URL(req.url).searchParams.get("client")) === "augusto" ? augustoHandler : mcpHandler;
+
 function unauthorized() {
   return new Response(
     JSON.stringify({
@@ -58,15 +100,15 @@ async function withActor(req: Request, run: () => Promise<Response>) {
 
 export async function POST(req: Request) {
   if (!checkAuth(req)) return unauthorized();
-  return withActor(req, () => mcpHandler(req));
+  return withActor(req, () => handlerDe(req)(req));
 }
 
 export async function GET(req: Request) {
   if (!checkAuth(req)) return unauthorized();
-  return withActor(req, () => mcpHandler(req));
+  return withActor(req, () => handlerDe(req)(req));
 }
 
 export async function DELETE(req: Request) {
   if (!checkAuth(req)) return unauthorized();
-  return withActor(req, () => mcpHandler(req));
+  return withActor(req, () => handlerDe(req)(req));
 }
