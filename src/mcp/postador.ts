@@ -108,7 +108,7 @@ export function registerPostador(server: McpServer) {
         "POSTAR / POSTADOR: abre aqui no Claude a tela de Novo reel do Instagram do Augusto, com as abas Postar e Agenda. " +
         "Use sempre que ele disser 'postar', 'posta esse vídeo', 'chama o postador', 'abre o postador' ou pedir para ver a agenda de posts. " +
         "Sem id abre o rascunho mais recente (ou um novo). Com aba='agenda' abre direto na agenda. " +
-        "Na tela ele envia o vídeo, escolhe a capa, edita os campos e clica em Compartilhar ou Programar; cada campo tem 'Gerar com Claude'.",
+        "Na tela ele envia o vídeo, escolhe a capa, edita os campos e clica em Compartilhar ou Programar; cada campo tem 'Gerar com Claude'. Ao abrir com vídeo e legenda vazia, a tela já pede sozinha uma descrição de 1 linha (pela fala do vídeo): escreva e salve com atualizar_postagem. Nunca publique: quem aprova e posta é o Augusto, no botão.",
       inputSchema: {
         id: z.string().optional().describe("id da postagem (de preparar_postagem). Vazio = rascunho mais recente"),
         aba: z.enum(["postar", "agenda"]).optional(),

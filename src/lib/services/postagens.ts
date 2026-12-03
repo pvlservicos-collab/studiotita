@@ -515,9 +515,10 @@ export async function gerarCampo(id: string, campo: string) {
     legenda: "legenda: gancho forte na primeira linha, corpo curto em parágrafos, chamada para ação no fim e até 5 hashtags no final (máx. 2.200 caracteres)",
     primeiro_comentario: "primeiro_comentario: curto, puxa conversa ou reforça a chamada para ação",
     nome_do_audio: "nome_do_audio: nome curto e chamativo para o áudio original (até 40 caracteres)",
+    descricao: "descricao: UMA LINHA só, uma frase curta e direta sobre o vídeo, sem hashtags",
     titulo: "titulo: 3 a 6 palavras sobre o assunto do vídeo (uso interno)",
   };
-  const campos = campo === "tudo" ? Object.keys(ALVO) : [campo];
+  const campos = campo === "tudo" ? Object.keys(ALVO).filter((c) => c !== "descricao") : [campo];
   if (!campos.every((c) => ALVO[c])) throw new PostagemInputError("Campo inválido para gerar.");
   const { transcricao } = await transcricaoById(id);
   const { generateJsonWithGemini } = await import("@/lib/gemini");
@@ -533,7 +534,7 @@ ${transcricao || "(o vídeo não tem fala)"}`,
     { temperature: 0.8 }
   );
   await updateById(id, {
-    caption: result.legenda,
+    caption: result.legenda ?? result.descricao,
     first_comment: result.primeiro_comentario,
     audio_name: result.nome_do_audio?.slice(0, 60),
     title: result.titulo,

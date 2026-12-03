@@ -813,6 +813,7 @@
     primeiro_comentario: "o PRIMEIRO COMENTÁRIO (curto, puxa conversa ou fixa a chamada para ação)",
     nome_do_audio: "o NOME DO ÁUDIO original (curto, chamativo, até 40 caracteres)",
     titulo: "o TÍTULO interno (3 a 6 palavras sobre o assunto do vídeo)",
+    descricao: "a DESCRIÇÃO do post em UMA LINHA só (uma frase curta e direta, no tom do Augusto, sem hashtags) — salve no campo legenda",
     tudo: "TODOS os textos: legenda, primeiro comentário, nome do áudio e título interno",
   };
   const GEN_LABEL = MCP ? "✦ Gerar com Claude" : "✦ Gerar com IA";
@@ -855,7 +856,7 @@
           state = novo;
           const doCampo = { caption: "legenda", first_comment: "primeiro_comentario", audio_name: "nome_do_audio", title: "titulo" };
           for (const k of mudou) { delete dirty[k]; delete gerando[doCampo[k]]; }
-          if (gerando.tudo && mudou.includes("caption")) delete gerando.tudo;
+          if (mudou.includes("caption")) { delete gerando.tudo; delete gerando.descricao; }
           if (!sheet) keepScroll(render);
         }
       } catch {}
@@ -1162,6 +1163,7 @@
       state = await B.salvar({ video_url: state.upload.video.publico + "?v=" + Date.now() });
       uploading = false;
       render();
+      autoDescricao();
     } catch (e) {
       uploading = false;
       render();
@@ -1248,7 +1250,20 @@
       step = d.postagem.video_url && (d.postagem.status !== "rascunho" || d.postagem.caption) ? "novo" : "editar";
     }
     if (tab === "agenda") carregarAgenda();
-    if (state) { render(); schedulePoll(); }
+    if (state) { render(); schedulePoll(); autoDescricao(); }
+  }
+
+  /**
+   * Assim que a postagem tem vídeo e a legenda está vazia, pede a descrição de 1 linha
+   * pela fala do vídeo (uma vez por vídeo). Só preenche: quem posta é o Augusto, no clique.
+   */
+  const jaGerou = new Set();
+  function autoDescricao() {
+    const p = state?.postagem;
+    if (!p || !p.video_url || (p.caption || "").trim() || !pode() || p.status !== "rascunho") return;
+    if (jaGerou.has(p.video_url)) return;
+    jaGerou.add(p.video_url);
+    gerar("descricao");
   }
 
   let wasMobile = mobile();
