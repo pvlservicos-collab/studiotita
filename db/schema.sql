@@ -471,3 +471,5 @@ create index if not exists idx_postagens_status on postagens (status, scheduled_
 -- Postador: a fala do vídeo (Gemini), guardada para o "Gerar com Claude" não transcrever de novo.
 alter table postagens add column if not exists transcricao text;
 alter table postagens add column if not exists transcricao_video text;
+-- Conta de destino: null = a do Augusto; senão uma conta de TESTE da lista fixa no código (CONTAS em postagens.ts).
+alter table postagens add column if not exists conta text;

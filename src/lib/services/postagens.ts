@@ -19,6 +19,17 @@ import { appUrl } from "@/lib/appUrl";
 
 export class PostagemInputError extends Error {}
 
+/**
+ * Contas em que o postador publica. A principal é a do Augusto (FACEBOOK_IG_USER_ID).
+ * As outras são só para TESTE (o token é o do Pedro, que administra essas Páginas).
+ * Nunca liberar isto para alunos.
+ */
+const CONTA_PRINCIPAL = () => process.env.INSTAGRAM_USERNAME || "augustotita";
+const CONTAS_TESTE: Record<string, string> = { inoviseshop: "17841440396449396" };
+export const contasDisponiveis = () => [CONTA_PRINCIPAL(), ...Object.keys(CONTAS_TESTE)];
+const igDaConta = (conta: string | null | undefined) => (conta && CONTAS_TESTE[conta]) || metaIds().igUserId;
+const nomeDaConta = (conta: string | null | undefined) => (conta && CONTAS_TESTE[conta] ? conta : CONTA_PRINCIPAL());
+
 export const STATUS = ["rascunho", "agendado", "fila", "processando", "publicado", "erro"] as const;
 export type StatusPostagem = (typeof STATUS)[number];
 export const TRIAL = ["MANUAL", "SS_PERFORMANCE"] as const;
@@ -49,6 +60,7 @@ export interface PostagemRow {
   created_by: string | null;
   expires_at: string;
   published_at: string | null;
+  conta: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -150,6 +162,7 @@ export interface CamposPostagem {
   first_comment?: string | null;
   video_url?: string | null;
   cover_url?: string | null;
+  conta?: string | null;
 }
 
 const cleanUsers = (list: string[] | undefined) =>
@@ -168,6 +181,7 @@ function validate(c: CamposPostagem) {
   if (c.user_tags && c.user_tags.length > 20) throw new PostagemInputError("O Instagram aceita no máximo 20 pessoas marcadas.");
   if (c.trial_strategy && !TRIAL.includes(c.trial_strategy)) throw new PostagemInputError("Reel de teste: use MANUAL ou SS_PERFORMANCE.");
   if (c.thumb_offset != null && (!Number.isFinite(c.thumb_offset) || c.thumb_offset < 0)) throw new PostagemInputError("O frame da capa precisa ser um tempo válido.");
+  if (c.conta && c.conta !== CONTA_PRINCIPAL() && !CONTAS_TESTE[c.conta]) throw new PostagemInputError("Conta não liberada no postador.");
   if (c.location_id && !/^\d+$/.test(c.location_id)) throw new PostagemInputError("A localização é o ID numérico de uma Página do Facebook com endereço.");
 }
 
@@ -225,14 +239,14 @@ export async function updatePostagem(token: string, c: CamposPostagem) {
   validate(campos);
   const cols = [
     "title", "caption", "share_to_feed", "thumb_offset", "audio_name", "location_id", "user_tags", "collaborators",
-    "trial_strategy", "comments_enabled", "first_comment", "video_url", "cover_url",
+    "trial_strategy", "comments_enabled", "first_comment", "video_url", "cover_url", "conta",
   ] as const;
   const sets: string[] = [];
   const vals: unknown[] = [p.id];
   for (const col of cols) {
     const v = campos[col];
     if (v === undefined) continue;
-    vals.push(typeof v === "string" && v.trim() === "" && col !== "caption" ? null : v);
+    vals.push(col === "conta" ? (v === CONTA_PRINCIPAL() ? null : v) : typeof v === "string" && v.trim() === "" && col !== "caption" ? null : v);
     sets.push(`${col} = $${vals.length}`);
   }
   // editar uma que deu erro volta para rascunho (e descarta o container antigo)
@@ -252,7 +266,9 @@ export async function publicView(token: string) {
   return {
     postagem: rest,
     upload: EDITAVEL.includes(p.status) ? uploadLinks(p.id) : null,
-    conta: process.env.INSTAGRAM_USERNAME || "augustotita",
+    conta: nomeDaConta(p.conta),
+    contas: contasDisponiveis(),
+    conta_de_teste: Boolean(p.conta && CONTAS_TESTE[p.conta]),
   };
 }
 
@@ -303,7 +319,7 @@ export async function advance(id: string): Promise<PostagemRow> {
   try {
     const due = p.status === "fila" || (p.status === "agendado" && p.scheduled_at && new Date(p.scheduled_at) <= new Date());
     if (due && !p.container_id) {
-      const { igUserId } = metaIds();
+      const igUserId = igDaConta(p.conta);
       const params: Record<string, string> = {
         media_type: "REELS",
         video_url: p.video_url!,
@@ -335,7 +351,7 @@ export async function advance(id: string): Promise<PostagemRow> {
         await query(`update postagens set locked_until = null where id = $1`, [p.id]);
         return (await getById(p.id))!;
       }
-      const { igUserId } = metaIds();
+      const igUserId = igDaConta(p.conta);
       const pub = await metaGraphRequest("POST", `${igUserId}/media_publish`, { creation_id: p.container_id });
       // a partir daqui o post existe: registra antes dos extras, que não podem derrubar a publicação
       let row = (await queryOne<PostagemRow>(
@@ -434,7 +450,7 @@ export async function cancelarById(id: string) {
 
 /** A aba Agenda: as programadas (da mais próxima para a mais longe) e as últimas publicadas. */
 export async function agenda() {
-  const campos = `id, status, title, caption, video_url, cover_url, thumb_offset, scheduled_at, published_at, permalink, error_message, created_at, updated_at`;
+  const campos = `id, status, title, caption, video_url, cover_url, thumb_offset, scheduled_at, published_at, permalink, error_message, conta, created_at, updated_at`;
   const agendadas = await query<Partial<PostagemRow>>(
     `select ${campos} from postagens where status in ('agendado', 'fila', 'processando') order by coalesce(scheduled_at, now()) limit 50`
   );
@@ -447,7 +463,7 @@ export async function agenda() {
   const publicadas = await query<Partial<PostagemRow>>(
     `select ${campos} from postagens where status = 'publicado' order by published_at desc limit 20`
   );
-  return { agendadas, rascunhos, erros, publicadas, conta: process.env.INSTAGRAM_USERNAME || "augustotita" };
+  return { agendadas, rascunhos, erros, publicadas, conta: CONTA_PRINCIPAL() };
 }
 
 /** A rascunho mais recente (para abrir a tela sem id); cria uma vazia se não houver. */
